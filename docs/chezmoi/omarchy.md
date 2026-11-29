@@ -2,7 +2,7 @@
 
 共通キー配列は `nix/home/keybindings/`、アプリの設定・サービスは `nix/modules/`、OS 別選択は `nix/hosts/default.nix` が所有します。macOS は AeroSpace、native NixOS は Hyprland を使います。NixOS-WSL には compositor を導入しません。
 
-Windows のデスクトップ操作は標準キーを使います。Windows Terminal の WSL 端末部分では、chezmoi が導入するユーザー常駐の `WslSuperKey` が Windows キーを捕捉し、Super 修飾付きの端末入力へ変換します。Ghostty と Herdr のキーは Home Manager が管理します。
+Windows では `WslSuperKey` がアプリ起動用の Win ショートカットを処理します。Windows Terminal の WSL ペインでは、ほかの Win キー入力を Super 修飾付きの端末入力へ変換します。Ghostty と Herdr のキーは Home Manager が管理します。
 
 共通配列の `Super` は macOS では `Command`、WSL では Windows キーを指します。Windows Terminal の設定だけでは、Windows が先に処理する予約キーを上書きできません。`Win+Space` は通常、入力言語・配列の切り替えに使われます（[Windows Terminal の制約](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/key-bindings)、[Windows のショートカット](https://support.microsoft.com/en-us/accessibility/windows/keyboard-shortcuts-in-windows)）。
 
@@ -35,7 +35,7 @@ Nix のテストは純粋な設定生成と実効値を検査します。実機�
 | ----------------------------- | ---------------- | ------------------ | ----------------------------------------------------------------- |
 | macOS                         | AeroSpace        | Command            | Home Manager のユーザーサービス。Accessibility は実機で許可が必要 |
 | native NixOS                  | Hyprland         | Super/Windows キー | native Linux host のみで有効化。実機検証は未実施                  |
-| Windows                       | 標準デスクトップ | Windows キー       | Windows 標準キーを使用し、グローバルなリマップは導入しない        |
+| Windows                       | 標準デスクトップ | Windows キー       | `WslSuperKey` が Windows 全体で NixOS-WSL のアプリ起動キーを処理  |
 | NixOS-WSL                     | host が担当      | Windows キー       | guest に compositor を導入せず、Windows host の構成に従う         |
 | standalone Linux Home Manager | 自動導入なし     | —                  | 共通 CLI module では desktop session を変更しない                 |
 
@@ -51,20 +51,20 @@ macOS の全キー、標準 shortcut への影響、初回権限設定と回復�
 
 ## Windows デスクトップの運用
 
-アプリ起動やデスクトップ操作は Windows 標準の機能を使います。共通デスクトップ配列は macOS / native NixOS の renderer が扱います。WSL 端末への Super 転送はデスクトップ操作の再実装を含みません。
+`Win+Shift+O` で Obsidian、`Win+Shift+B` で Chrome、`Win+Shift+F` で Files を起動します。対応するキーは共通定義から生成する [WSL アプリの一覧](../../chezmoi/keybindings/wsl-apps.json) にあります。アプリ起動キーに割り当てた組み合わせは、Windows の既定の操作より優先されます。
 
 ## 反映手順
 
 NixOS-WSL の Neovim・Ghostty・Herdr の設定は `./install.sh` で反映し、アプリを再起動します。共通キーは Nix から直接生成するため、Windows 側の export や chezmoi は不要です。
 
-Windows のテーマ・フォントの共通設定を変更した場合は、外観設定だけを export して適用します。
+Windows のアプリ起動キー、テーマ、フォントを変更したら、次のコマンドで適用します。
 
 ```powershell
 task keybindings:export
 task chezmoi
 ```
 
-`task keybindings:export` は `chezmoi/appearance/appearance.json` を更新します。Windows での export は WSL の Nix を使います。chezmoi 実行時に Nix の評価・ビルドは行いません。GitHub Actions は外観 export と Nix 定義の一致を検査します。
+`task keybindings:export` は Windows 向けの外観とアプリ起動キーを更新します。Windows では WSL の Nix を使って生成します。chezmoi は生成済みの設定を読み込み、GitHub Actions は Nix 定義との一致を検査します。
 
 通常の `install.cmd` は Windows GUI アプリの導入、NixOS-WSL の準備・同期、`./install.sh`、Windows chezmoi の順に実行します。`./install.sh` が WSL のアプリ設定を、chezmoi が Windows のユーザー設定を反映します。
 

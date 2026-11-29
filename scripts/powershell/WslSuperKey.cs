@@ -17,11 +17,13 @@ internal static class WslSuperKey {
   private static readonly string StopName = InstanceName + ".Stop";
   private const string TerminalTitle = "[dotfiles:WSL]";
   private static readonly UIntPtr OwnInput = new UIntPtr(0x4457534B);
+  private enum Capture { None, Terminal, App }
   private static readonly bool[] Down = new bool[256];
-  private static readonly bool[] Consumed = new bool[256];
+  private static readonly Capture[] Consumed = new Capture[256];
   private static readonly AutoResetEvent Query = new AutoResetEvent(false);
   private static readonly AutoResetEvent Answer = new AutoResetEvent(false);
   private static readonly HookProc Callback = OnKey;
+  private static WslAppHotkeys appHotkeys;
   private static int request, response;
   private static IntPtr target, inspectedWindow, chordWindow, hook;
   private static bool focusKnown;
@@ -54,6 +56,7 @@ internal static class WslSuperKey {
                    false, EventResetMode.ManualReset,
                    StopName)) using (System.Windows.Forms.Timer timer =
                                          new System.Windows.Forms.Timer()) {
+          appHotkeys = new WslAppHotkeys();
           for (int vk = 0; vk < Down.Length; vk++)
             Down[vk] = GetAsyncKeyState(vk) < 0;
           Thread worker = new Thread(InspectFocus);
@@ -175,10 +178,19 @@ internal static class WslSuperKey {
     bool winWasDown = Down[0x5B] || Down[0x5C];
     bool wasDown = Down[vk];
     Down[vk] = !up;
-    if (up && Consumed[vk]) {
-      Consumed[vk] = false;
+    if (up && Consumed[vk] != Capture.None) {
+      Consumed[vk] = Capture.None;
       if (!Down[0x5B] && !Down[0x5C])
         chordWindow = IntPtr.Zero;
+      return new IntPtr(1);
+    }
+    if (!up && Consumed[vk] == Capture.App)
+      return new IntPtr(1);
+    if (!up && !wasDown && winWasDown &&
+        appHotkeys.TryLaunch(vk, Modifiers())) {
+      Consumed[vk] = Capture.App;
+      if (chordWindow == IntPtr.Zero || (Modifiers() & 2) != 0)
+        MaskModifierRelease();
       return new IntPtr(1);
     }
     IntPtr focused = IntPtr.Zero;
@@ -186,7 +198,7 @@ internal static class WslSuperKey {
       bool known;
       focused = QueryTarget(out known);
       // A timeout in the same window is not evidence that focus left WSL.
-      if (!Consumed[vk] && !wasDown &&
+      if (Consumed[vk] == Capture.None && !wasDown &&
           (GetForegroundWindow() != chordWindow ||
            (known && focused != chordWindow))) {
         if (focused != IntPtr.Zero) {
@@ -203,14 +215,14 @@ internal static class WslSuperKey {
       if (chordWindow == IntPtr.Zero && !winWasDown)
         chordWindow = QueryTarget();
       if (chordWindow != IntPtr.Zero) {
-        Consumed[vk] = true;
+        Consumed[vk] = Capture.Terminal;
         return new IntPtr(1);
       }
     }
     // Pair releases even when Win was released first or focus moved away.
-    if (!up && (Consumed[vk] ||
+    if (!up && (Consumed[vk] == Capture.Terminal ||
                 (chordWindow != IntPtr.Zero && !IsModifier(vk) && !wasDown))) {
-      Consumed[vk] = true;
+      Consumed[vk] = Capture.Terminal;
       if (chordWindow != IntPtr.Zero && focused == chordWindow) {
         try {
           string sequence = Encode(vk);
@@ -225,11 +237,17 @@ internal static class WslSuperKey {
     return CallNextHookEx(hook, code, message, data);
   }
 
+  private static void MaskModifierRelease() {
+    // Tell the shell Win or Alt was used even though the hook ate the app key.
+    Input[] mask = { KeyInput(0xE8, false), KeyInput(0xE8, true) };
+    SendInput((uint)mask.Length, mask, Marshal.SizeOf(typeof(Input)));
+  }
+
   private static bool RestoreWindowsInput(Keyboard key) {
     List<Input> inputs = new List<Input>();
     List<int> held = new List<int>();
     for (int vk = 0x5B; vk <= 0x5C; vk++)
-      if (Down[vk] && Consumed[vk]) {
+      if (Down[vk] && Consumed[vk] == Capture.Terminal) {
         held.Add(vk);
         inputs.Add(KeyInput(vk, false));
       }
@@ -245,7 +263,7 @@ internal static class WslSuperKey {
     uint sent = SendInput((uint)inputs.Count, inputs.ToArray(),
                           Marshal.SizeOf(typeof(Input)));
     for (int i = 0; i < held.Count && i < sent; i++)
-      Consumed[held[i]] = false;
+      Consumed[held[i]] = Capture.None;
     // UIPI may reject injection into elevated apps. Let the original key pass.
     return sent == inputs.Count;
   }
@@ -254,10 +272,14 @@ internal static class WslSuperKey {
     return vk == 0x10 || vk == 0x11 || vk == 0x12 || (vk >= 0xA0 && vk <= 0xA5);
   }
 
+  private static int Modifiers() {
+    return (Down[0xA0] || Down[0xA1] ? 1 : 0) +
+           (Down[0xA4] || Down[0xA5] ? 2 : 0) +
+           (Down[0xA2] || Down[0xA3] ? 4 : 0);
+  }
+
   private static string Encode(int vk) {
-    int modifiers = 9 + ((Down[0xA0] || Down[0xA1]) ? 1 : 0) +
-                    ((Down[0xA4] || Down[0xA5]) ? 2 : 0) +
-                    ((Down[0xA2] || Down[0xA3]) ? 4 : 0);
+    int modifiers = 9 + Modifiers();
     string suffix = null;
     switch (vk) {
     case 0x25:
