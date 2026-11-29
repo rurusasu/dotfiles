@@ -30,6 +30,8 @@ native NixOS、Windows デスクトップ、WSL の対応範囲は [共通定義
 | ⌘Enter                                  | Ghostty 起動                                                 |
 | ⌘Shift Enter / ⌘Shift B                 | Dia 起動                                                     |
 | ⌘Shift F/A                              | Finder / ChatGPT                                             |
+| ⌘Shift O/M/G                            | Obsidian / Spotify / Signal Desktop                          |
+| ⌘Shift T                                | Ghostty で btop                                              |
 | ⌘Shift /                                | 1Password                                                    |
 | ⌘Space / ⌘Option Space                  | Spotlight / Finder で検索                                    |
 | ⌘K                                      | このキー一覧                                                 |
@@ -54,7 +56,7 @@ native NixOS、Windows デスクトップ、WSL の対応範囲は [共通定義
 | ⌘Option 矢印                            | 隣のウィンドウと同じコンテナにまとめる                       |
 | ⌘S / ⌘grave                             | scratchpad ワークスペースと直前のワークスペースを往復        |
 | ⌘Option S / ⌘Shift grave                | ウィンドウを scratchpad へ移動                               |
-| ⌘Ctrl C/Q/T                             | Screenshot / Calculator / Activity Monitor                   |
+| ⌘Ctrl C/Q/T                             | Screenshot / Calculator / Ghostty で btop                    |
 | ⌘Ctrl A/B/D/W/P                         | サウンド / Bluetooth / ディスプレイ / Wi-Fi / バッテリー設定 |
 | ⌘Ctrl Option Escape                     | キーの横取りを一時停止 / 再開                                |
 

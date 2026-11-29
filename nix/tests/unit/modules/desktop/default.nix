@@ -27,8 +27,11 @@ in
         "cmd-enter"
         "cmd-shift-enter"
         "cmd-shift-a"
+        "cmd-shift-g"
+        "cmd-shift-m"
         "cmd-shift-o"
         "cmd-shift-slash"
+        "cmd-shift-t"
       ] programs.aerospace.settings.mode.main.binding;
       others = targets.darwin.defaults."com.apple.dock".persistent-others;
       recents = targets.darwin.defaults."com.apple.dock".show-recents;
@@ -47,8 +50,11 @@ in
         cmd-enter = "exec-and-forget /usr/bin/open -a '/Volumes/Home/alice/Applications/Managed Apps/Ghostty.app'";
         cmd-shift-enter = "exec-and-forget /usr/bin/open -a '/Volumes/Home/alice/Applications/Managed Apps/Dia.app'";
         cmd-shift-a = "exec-and-forget /usr/bin/open -a '/Volumes/Home/alice/Applications/Managed Apps/ChatGPT.app'";
+        cmd-shift-g = "exec-and-forget /usr/bin/open -a '/Volumes/Home/alice/Applications/Managed Apps/Signal.app'";
+        cmd-shift-m = "exec-and-forget /usr/bin/open -a '/Volumes/Home/alice/Applications/Managed Apps/Spotify.app'";
         cmd-shift-o = "exec-and-forget /usr/bin/open -a '/Volumes/Home/alice/Applications/Managed Apps/Obsidian.app'";
         cmd-shift-slash = "exec-and-forget /usr/bin/open -a /Applications/1Password.app";
+        cmd-shift-t = "exec-and-forget /usr/bin/open -n -a '/Volumes/Home/alice/Applications/Managed Apps/Ghostty.app' --args -e ${darwin.pkgs.lib.getExe copied.config.programs.btop.package}";
       };
       others = [ ];
       recents = false;

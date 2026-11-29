@@ -8,6 +8,9 @@
   dia,
   obsidian,
   onepassword,
+  signal,
+  spotify,
+  btop,
 }:
 let
   launch = app: "/usr/bin/open -a ${lib.escapeShellArg app}";
@@ -24,9 +27,15 @@ in
   browser = launch dia;
   files = launch "Finder";
   notes = launch obsidian;
+  music = launch spotify;
+  messenger-signal = launch signal;
   ai = launch chatgpt;
   passwords = launch onepassword;
   help = "${launch "TextEdit"} ${pkgs.writeText "omarchy-macos-keybindings.txt" (builtins.readFile ../../../docs/chezmoi/omarchy-macos.md)}";
   calculator = launch "Calculator";
-  activity = launch "Activity Monitor";
+  activity =
+    if btop == null then
+      launch "Activity Monitor"
+    else
+      "/usr/bin/open -n -a ${lib.escapeShellArg ghostty} --args -e ${lib.escapeShellArg btop}";
 }
