@@ -88,6 +88,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "chezmoi managed scripts failed with exit $LASTEXITCODE" }
           $expectedScripts = @(
             '.chezmoiscripts/deploy/keybindings/install_wsl_super_key.ps1'
+            '.chezmoiscripts/deploy/ssh/disable_openssh_agent.ps1'
             '.chezmoiscripts/deploy/terminals/install_udev_gothic_nf.ps1'
             '.chezmoiscripts/deploy/terminals/set_windows_terminal.ps1'
           )
