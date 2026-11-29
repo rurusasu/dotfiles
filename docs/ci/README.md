@@ -42,7 +42,8 @@ CI 用シェルの `powershell-lint`、Windows manifest の JSON 検証も終え
 format は sandbox 外の checkout で検査し、producer では treefmt を再実行しません。
 Bash テストは Lint 後に producer と並列で、ローカルと同じ `task test:bash` を実行します。
 
-Linux build は汎用 Nix checks、standalone Home Manager、native NixOS VM driver を構築します。
+Linux build は汎用 Nix checks と standalone Home Manager をビルドしてから、native NixOS の構成と VM driver を順番にビルドします。
+GitHub の Linux runner では構成と VM イメージのビルド前に、GC root から参照されていない Nix ストアのデータを回収します。
 macOS build は macOS の checks と構成を、独立した WSL build は WSL の構成を構築します。
 Windows plan は WinGet master と source SHA を固定します。
 Windows / WSL E2E は WSL build と Windows plan のみを待ち、Linux build は待ちません。

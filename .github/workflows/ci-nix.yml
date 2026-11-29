@@ -127,7 +127,9 @@ jobs:
       - name: Build Linux checks and deployment
         # Leave time to preserve completed outputs when the build step fails.
         timeout-minutes: 150
-        run: nix develop --no-update-lock-file path:.#ci --command task ci:build TARGET=linux
+        run: >-
+          nix develop --no-update-lock-file --profile "$RUNNER_TEMP/ci-linux-shell"
+          path:.#ci --command task ci:build TARGET=linux
       - name: Upload linux producer artifact
         id: upload-linux
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
