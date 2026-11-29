@@ -1,4 +1,4 @@
-# 1Password CLI on WSL
+# 1Password on WSL
 
 ## Linux ネイティブ CLI を使う
 
@@ -19,6 +19,12 @@ op account list
 Linux 版 1Password へのサインインと CLI integration の設定は [Linux](./linux.md) を参照してください。
 `op read` / `op inject` / `op run` は同じ Linux CLI を使います。
 Windows CLI 固有の `--cache=false` や出力の CRLF 除去は WSL の標準経路では不要です。
+
+## Linux 版 Chrome とデスクトップアプリを連携する
+
+NixOS は `programs._1password-gui.enable` で `/run/wrappers/bin/1Password-BrowserSupport` を作成します。
+ブラウザー連携で `PipeAuthError(NoCreds)` が出て、このファイルが存在しない場合は、リポジトリのルートで `./install.sh` を実行してください。
+反映後に WSL の 1Password と Chrome を再起動し、1Password をロック解除して Chrome 拡張も解除されることを確認してください。
 
 ## SSH / Git
 
