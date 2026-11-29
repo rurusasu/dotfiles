@@ -12,6 +12,7 @@
     ./beeper
     ./browsers/chrome
     ./browsers/dia
+    ./btop
     ./desktop
     ./dock
     ./drawio
@@ -25,6 +26,7 @@
     ./lazydocker
     ./lifelog
     ./marp
+    ./nautilus
     ./nvidia
     ./obsidian
     ./podman
@@ -40,6 +42,8 @@
     ./shells/plugins/zsh-patina
     ./shells/powershell
     ./shells/zsh
+    ./signal-desktop
+    ./spotify
     ./ssh
     ./steam
     ./superfile

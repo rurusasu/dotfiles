@@ -11,8 +11,6 @@ let
   };
 in
 {
-  imports = [ ./wsl-apps.nix ];
-
   options.dotfiles.desktop.enable = lib.mkEnableOption "the macOS desktop preferences";
 
   config = lib.mkMerge [
