@@ -1,13 +1,12 @@
 {
   code,
   files,
-  lib,
   pkgs,
   ...
 }:
 let
   expected = pkgs.writeText "wsl-apps.json" (
-    builtins.toJSON (code.chezmoi.keybindings.wsl-apps { inherit lib; }) + "\n"
+    builtins.toJSON (code.chezmoi.keybindings.wsl-apps { inherit (pkgs) lib; }) + "\n"
   );
 in
 {
