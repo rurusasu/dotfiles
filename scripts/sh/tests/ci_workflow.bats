@@ -169,8 +169,10 @@ nix linux darwin wsl chezmoi windows|nix/defaults.nix
 nix linux darwin wsl chezmoi windows|nix/home/common.nix
 nix darwin|nix/hosts/darwin/default.nix
 nix linux wsl|nix/hosts/linux/default.nix
-nix linux darwin wsl|nix/home/keybindings/bindings.nix
+nix linux darwin wsl chezmoi windows|nix/home/keybindings/bindings.nix
 nix linux darwin wsl chezmoi windows|chezmoi/appearance/appearance.json
+nix linux darwin wsl chezmoi windows|chezmoi/keybindings/wsl-apps.nix
+nix linux darwin wsl chezmoi windows|chezmoi/keybindings/wsl-apps.json
 nix linux darwin wsl|nix/modules/terminals/ghostty/default.nix
 nix linux|nix/modules/hyprland/hyprland-renderer.nix
 nix chezmoi windows|chezmoi/winget/packages.json
