@@ -357,7 +357,7 @@ dsh は `nix/modules/ai_agents/deepseek-harness/` が全 OS で既定で有効�
 
 `nix/modules/ai_agents/chatgpt/` が ChatGPT アプリと同梱 Codex CLI の OS ごとの package 選択・導入・設定を管理します。WSL は Linux CLI のみを選び、GUI を導入しません。Windows の Store ID・導入情報は `chezmoi/winget/packages.json` が所有します。
 
-1Password CLI / GUI の導入と連携は `nix/modules/1password/` が管理します。通常の CLI / GUI は Home Manager が導入し、`ssh/default.nix` が公式 SSH agent socket の `IdentityAgent` / `SSH_AUTH_SOCK`、OS 別の Git 署名・WSL 連携は `nix/hosts/wsl/default.nix` に直接宣言します。WSLg GUI の起動先を変えても、Windows `op.exe` / signer 連携の認証方式は変更しません。
+1Password は `nix/modules/1password/` が管理します。NixOS と WSL では標準の `programs._1password-gui` がデスクトップアプリとブラウザー連携用ラッパーを導入します。各 OS の導入方法は [1Password の運用手順](../1password/README.md) を参照してください。
 
 Git / ghq / gwq の導入・設定は `nix/modules/git/` にまとめます。`default.nix` は Home Manager 標準 `programs.git` の設定、`ghq/default.nix` は独自 option `programs.ghq.enable` / `programs.ghq.root` による導入と標準 `home.sessionVariables.GHQ_ROOT` への反映、既存の Git alias は Git 本体の module が管理します。ghq の保存先は全 OS 共通で `config.home.homeDirectory + "/ghq"` が既定値です。gwq も `programs.gwq.settings` から設定し、worktree の保存先は `config.home.homeDirectory + "/worktrees"` が既定値です。ユーザーパスは `config.home.homeDirectory` / `config.xdg.*` とアプリの option から生成し、ユーザー名やドライブ文字を固定しません。単純なパスの結合には Nix の `+` を使います。署名の OS 差分も Git / SSH / 1Password の各 module が管理します。反映は `./install.sh` を直接実行します。
 

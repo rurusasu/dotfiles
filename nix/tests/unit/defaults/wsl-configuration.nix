@@ -111,6 +111,20 @@ in
     };
   };
 
+  testWslOnePasswordBrowserSupportUsesDedicatedGroup = {
+    expr =
+      let
+        wrapper = defaultConfig.security.wrappers."1Password-BrowserSupport";
+      in
+      {
+        inherit (wrapper) group setgid;
+      };
+    expected = {
+      group = "onepassword";
+      setgid = true;
+    };
+  };
+
   testWslOnePasswordPermissionsFollowEnabledHermesServices = {
     expr =
       map
@@ -189,7 +203,7 @@ in
         onePasswordEnvironment = disabledHome.home.sessionVariables ? OP_ACCOUNT;
         onePasswordInterop = disabledHome.home.sessionVariables ? WSLENV;
         onePasswordBridge = disabledHome.home.file ? ".local/bin/op-ssh-sign-wsl";
-        onePasswordGui = builtins.elem mkWsl.pkgs._1password-gui disabledHome.home.packages;
+        onePasswordBrowserSupport = config.security.wrappers ? "1Password-BrowserSupport";
       };
     expected = {
       defaultFonts = true;
@@ -199,7 +213,7 @@ in
       onePasswordEnvironment = false;
       onePasswordInterop = false;
       onePasswordBridge = false;
-      onePasswordGui = false;
+      onePasswordBrowserSupport = false;
     };
   };
   testWslgServerFontconfigPrependsUdevAndPreservesFallbacks = {
