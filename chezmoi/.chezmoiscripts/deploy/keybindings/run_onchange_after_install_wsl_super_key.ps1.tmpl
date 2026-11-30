@@ -1,15 +1,21 @@
 {{ if eq .chezmoi.os "windows" -}}
 $ErrorActionPreference = 'Stop'
 $source = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{ include "../scripts/powershell/WslSuperKey.cs" | b64enc }}'))
+$appSource = [Convert]::FromBase64String('{{ include "../scripts/powershell/WslAppHotkeys.cs" | b64enc }}')
+$appBindings = [Convert]::FromBase64String('{{ include "keybindings/wsl-apps.json" | b64enc }}')
 $directory = Join-Path $env:LOCALAPPDATA 'dotfiles'
 [void][IO.Directory]::CreateDirectory($directory)
 $program = Join-Path $directory 'WslSuperKey.exe'
 $temporary = Join-Path $directory 'WslSuperKey.new.exe'
 $sourcePath = Join-Path $directory 'WslSuperKey.cs'
+$appSourcePath = Join-Path $directory 'WslAppHotkeys.cs'
+$appBindingsPath = Join-Path $directory 'wsl-apps.json'
 $framework = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
 try {
     [IO.File]::WriteAllText($sourcePath, $source, [Text.UTF8Encoding]::new($false))
-    & (Join-Path $framework 'csc.exe') /nologo /target:winexe /platform:x64 "/out:$temporary" /reference:System.Windows.Forms.dll "/reference:$(Join-Path $framework 'WPF/UIAutomationClient.dll')" "/reference:$(Join-Path $framework 'WPF/UIAutomationTypes.dll')" "/reference:$(Join-Path $framework 'WPF/WindowsBase.dll')" $sourcePath
+    [IO.File]::WriteAllBytes($appSourcePath, $appSource)
+    [IO.File]::WriteAllBytes($appBindingsPath, $appBindings)
+    & (Join-Path $framework 'csc.exe') /nologo /target:winexe /platform:x64 /define:TRACE "/out:$temporary" "/resource:$appBindingsPath,wsl-apps.json" /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll "/reference:$(Join-Path $framework 'WPF/UIAutomationClient.dll')" "/reference:$(Join-Path $framework 'WPF/UIAutomationTypes.dll')" "/reference:$(Join-Path $framework 'WPF/WindowsBase.dll')" $sourcePath $appSourcePath
     if ($LASTEXITCODE -ne 0) { throw 'Could not compile the WSL Super-key adapter.' }
     if (Test-Path -LiteralPath $program) {
         $previous = @(Get-Process WslSuperKey -ErrorAction SilentlyContinue | Where-Object Path -EQ $program)
@@ -28,6 +34,6 @@ try {
     if ($started.HasExited) { throw "The WSL Super-key adapter exited. See $directory/WslSuperKey.log." }
 }
 finally {
-    Remove-Item -LiteralPath $sourcePath, $temporary -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $sourcePath, $appSourcePath, $appBindingsPath, $temporary -Force -ErrorAction SilentlyContinue
 }
 {{ end -}}

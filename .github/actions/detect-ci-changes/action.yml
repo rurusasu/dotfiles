@@ -114,8 +114,8 @@ runs:
                   wsl=true
                   windows=true
                   ;;
-                # Windows consumes the committed appearance through chezmoi.
-                nix/defaults.nix|nix/home/default.nix|nix/home/common.nix|nix/home/settings.nix|chezmoi/appearance/*)
+                # Windows consumes the committed appearance and app shortcuts through chezmoi.
+                nix/defaults.nix|nix/home/default.nix|nix/home/common.nix|nix/home/settings.nix|nix/home/keybindings/bindings.nix|chezmoi/appearance/*|chezmoi/keybindings/*)
                   nix=true
                   chezmoi=true
                   linux=true

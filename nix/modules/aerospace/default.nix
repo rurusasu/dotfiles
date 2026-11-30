@@ -61,6 +61,9 @@ in
                   chatgpt = application config.programs.chatgpt "ChatGPT";
                   dia = application config.programs.dia "Dia";
                   obsidian = application config.programs.obsidian "Obsidian";
+                  signal = application config.programs.signal-desktop "Signal";
+                  spotify = application config.programs.spotify "Spotify";
+                  btop = if config.programs.btop.enable then lib.getExe config.programs.btop.package else null;
                   onepassword =
                     if config.dotfiles.onePassword.enable then
                       config.dotfiles.onePassword.darwinAppPath

@@ -45,6 +45,14 @@ record_root() {
   mv "$file.tmp" "$file"
 }
 
+reclaim_runner_store() {
+  if [[ ${GITHUB_ACTIONS:-false} == true ]]; then
+    df -h /nix/store "$CI_STATE"
+    nix store gc --quiet
+    df -h /nix/store "$CI_STATE"
+  fi
+}
+
 wait_for_hermes() {
   local curl jq deadline response
   curl="$(root_path curl)/bin/curl"
@@ -103,26 +111,18 @@ checks)
   [[ $target != wsl ]] || exit 64
   source=$(source_path)
   system=$(nix eval --impure --raw --expr builtins.currentSystem)
-  # VM drivers are built here; VM execution belongs to the E2E consumer.
-  selection='builtins.attrValues checks'
-  driver='null'
-  if [[ $target == linux && ${CI_LINUX_REQUIRED:-false} != true ]]; then
-    selection='builtins.filter (check: !(check ? driver)) (builtins.attrValues checks)'
-  elif [[ $target == linux ]]; then
-    driver='checks.native-linux-vm.driver.outPath'
-  fi
+  # Build the native VM in the Linux build phase, after the ordinary checks.
   nix eval --json "$source#checks.$system" --apply \
-    "allChecks: let checks = builtins.removeAttrs allChecks [ \"treefmt\" ]; in { unit = checks.nix-unit.drvPath; derivations = map (check: (check.driver or check).drvPath) ($selection); driver = $driver; }" >"$CI_STATE/checks.json"
+    'allChecks: let
+      checks = builtins.removeAttrs allChecks [ "treefmt" "nix-unit" ];
+      regular = builtins.filter (check: !(check ? driver)) (builtins.attrValues checks);
+    in { unit = allChecks.nix-unit.drvPath; derivations = map (check: check.drvPath) regular; }' >"$CI_STATE/checks.json"
   [[ $(jq '.derivations | length' "$CI_STATE/checks.json") -gt 0 ]]
   checks=()
   while IFS= read -r check; do checks+=("$check^*"); done < <(jq -er '.derivations[]' "$CI_STATE/checks.json")
-  # Keep the evaluator's peak memory separate from package compilers. The full
-  # build below reuses this rooted result even with build-time GC enabled.
+  # Keep the evaluator's peak memory separate from package compilers.
   nix build --out-link "$CI_STATE/unit" --no-update-lock-file --print-build-logs "$(jq -er .unit "$CI_STATE/checks.json")^*"
   nix build --out-link "$CI_STATE/check" --no-update-lock-file --print-build-logs "${checks[@]}"
-  if [[ $target == linux && ${CI_LINUX_REQUIRED:-false} == true ]]; then
-    record_root linux driver "$(jq -er .driver "$CI_STATE/checks.json")"
-  fi
   ;;
 build)
   source=$(source_path)
@@ -150,9 +150,15 @@ build)
     record_root wsl system "$system"
   else
     if [[ ${CI_LINUX_REQUIRED:-false} == true ]]; then
-      # The driver already contains the complete production configuration on
-      # VM hardware. Build the standalone installer target separately.
-      nix build --out-link "$CI_STATE/home" --no-update-lock-file --print-build-logs "$source#homeConfigurations.x86_64-linux.activationPackage"
+      nix build --no-link --no-update-lock-file --print-build-logs "$source#homeConfigurations.x86_64-linux.activationPackage"
+      reclaim_runner_store
+      vm="$source#checks.x86_64-linux.native-linux-vm"
+      # Hold the exact guest closure and free compiler inputs before creating
+      # the image. The driver then reuses that closure.
+      nix build --out-link "$CI_STATE/linux-system" --no-update-lock-file --print-build-logs "$vm.productionConfiguration.config.system.build.toplevel"
+      reclaim_runner_store
+      driver=$(nix build --out-link "$CI_STATE/driver" --no-update-lock-file --print-build-logs --print-out-paths "$vm.driver")
+      record_root linux driver "$driver"
     fi
   fi
   ;;

@@ -29,11 +29,10 @@ commands that have not been used remain available through ordinary Tab completio
 This setting works on Windows without WSL and is enabled when PSReadLine exposes
 the `PredictionViewStyle` option in an interactive console.
 
-Windows uses its standard desktop shortcuts outside marked WSL terminal controls.
-The user-level `WslSuperKey` adapter forwards Win chords from those controls as Super
-input. It is compiled from `scripts/powershell/WslSuperKey.cs` by chezmoi, starts at
-login through HKCU Run, and uses neither PowerToys nor administrator privileges.
-Unix GUI applications are installed by Nix and opened from the WSL environment.
+`WslSuperKey` launches NixOS-WSL apps when you press an app shortcut, such as
+`Win+Shift+O` for Obsidian. From marked WSL terminal panes, it forwards the
+remaining Win chords as Super input. chezmoi compiles the adapter and registers
+it to run at login through HKCU Run.
 
 Setup output colors are managed here: `.chezmoi.toml.tmpl` enables chezmoi's
 built-in diff colors (green additions and red removals), and `dot_taskrc.yml`
@@ -47,14 +46,14 @@ The shared key allocation is defined in `nix/home/keybindings/bindings.nix`
 and `nix/modules/editors/nvim/default.nix`.
 Home Manager generates Neovim settings from those definitions on every Unix
 platform, including NixOS-WSL. Apply key changes with `./install.sh` and restart Neovim.
-`task keybindings:export` exports only `chezmoi/appearance/appearance.json`, using the common
-Catppuccin flavor and font settings. chezmoi reads this appearance export without
-running Nix during apply and does not deploy key data into WSL.
+`task keybindings:export` generates `appearance/appearance.json` and
+`keybindings/wsl-apps.json` for Windows. chezmoi reads both files during apply.
 Home Manager owns Ghostty and Herdr settings on every Unix platform. Ghostty
 provides the host terminal; Herdr owns terminal tabs, panes, and sessions through
 its `Ctrl+Space` prefix. Ghostty has no split or tab keybindings.
 
-Regenerate the appearance export after editing the common theme or font, then apply it with:
+After editing the shared app shortcuts, theme, or font, regenerate the exports
+and run chezmoi.
 
 ```powershell
 task keybindings:export

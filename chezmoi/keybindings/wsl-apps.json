@@ -1,0 +1,110 @@
+[
+  {
+    "action": "terminal",
+    "command": "ghostty",
+    "modifiers": 0,
+    "virtualKey": 13
+  },
+  {
+    "action": "browser",
+    "command": "google-chrome --new-window",
+    "modifiers": 1,
+    "virtualKey": 13
+  },
+  {
+    "action": "browser",
+    "command": "google-chrome --new-window",
+    "modifiers": 1,
+    "virtualKey": 66
+  },
+  {
+    "action": "browser-private",
+    "command": "google-chrome --incognito --new-window",
+    "modifiers": 3,
+    "virtualKey": 66
+  },
+  {
+    "action": "files",
+    "command": "nautilus --new-window",
+    "modifiers": 1,
+    "virtualKey": 70
+  },
+  {
+    "action": "activity",
+    "command": "ghostty -e btop",
+    "modifiers": 1,
+    "virtualKey": 84
+  },
+  {
+    "action": "music",
+    "command": "spotify",
+    "modifiers": 1,
+    "virtualKey": 77
+  },
+  {
+    "action": "notes",
+    "command": "obsidian",
+    "modifiers": 1,
+    "virtualKey": 79
+  },
+  {
+    "action": "editor",
+    "command": "ghostty -e nvim",
+    "modifiers": 1,
+    "virtualKey": 78
+  },
+  {
+    "action": "calendar",
+    "command": "google-chrome '--app=https://app.hey.com/calendar/weeks/'",
+    "modifiers": 1,
+    "virtualKey": 67
+  },
+  {
+    "action": "email",
+    "command": "google-chrome '--app=https://app.hey.com/'",
+    "modifiers": 1,
+    "virtualKey": 69
+  },
+  {
+    "action": "ai",
+    "command": "google-chrome '--app=https://chatgpt.com/'",
+    "modifiers": 1,
+    "virtualKey": 65
+  },
+  {
+    "action": "passwords",
+    "command": "1password",
+    "modifiers": 1,
+    "virtualKey": 191
+  },
+  {
+    "action": "messenger-signal",
+    "command": "signal-desktop",
+    "modifiers": 1,
+    "virtualKey": 71
+  },
+  {
+    "action": "messenger-google",
+    "command": "google-chrome '--app=https://messages.google.com/web/'",
+    "modifiers": 5,
+    "virtualKey": 71
+  },
+  {
+    "action": "messenger-whatsapp",
+    "command": "google-chrome '--app=https://web.whatsapp.com/'",
+    "modifiers": 3,
+    "virtualKey": 71
+  },
+  {
+    "action": "docker",
+    "command": "ghostty -e lazydocker",
+    "modifiers": 1,
+    "virtualKey": 68
+  },
+  {
+    "action": "activity",
+    "command": "ghostty -e btop",
+    "modifiers": 4,
+    "virtualKey": 84
+  }
+]
