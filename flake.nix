@@ -55,6 +55,10 @@
       url = "github:cursor/plugins";
       flake = false;
     };
+    yomiyasu = {
+      url = "github:nanaism/yomiyasu";
+      flake = false;
+    };
     docker-mcp = {
       url = "github:docker/mcp-gateway";
       flake = false;
