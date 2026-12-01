@@ -10,6 +10,7 @@
     ./gitsigns.nix
     ./incline.nix
     ./indent-blankline.nix
+    ./mdeval.nix
     ./modes.nix
     ./lspconfig.nix
     ./nvim-autopairs.nix
@@ -18,6 +19,7 @@
     ./render-markdown.nix
     ./sidekick.nix
     ./snacks.nix
+    ./sniprun.nix
     ./treesitter.nix
     ./web-devicons.nix
     ./which-key.nix

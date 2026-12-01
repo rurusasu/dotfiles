@@ -211,6 +211,8 @@ strata launch --family qwen --model q2_0 --context 32k --parallel 1 \
   --access local --save-preset qwen-local --yes --no-tui
 ```
 
+mdeval.nvim は固定中の nixpkgs に収録されていないため、公式 GitHub のソースを `mdeval-nvim` input で固定します。SnipRun は共通の nixpkgs から取得します。
+
 Neovim / Hermes の追加プラグインと formatter の入力は、アプリ本体とは別の依存です。source input は引き続き `flake.lock` で固定し、設定を持つ実 module は `default.nix` として imports に明示します。
 
 ## 分割の理由と編集先
