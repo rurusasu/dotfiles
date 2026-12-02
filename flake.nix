@@ -92,6 +92,10 @@
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    mdeval-nvim = {
+      url = "github:jubnzv/mdeval.nvim";
+      flake = false;
+    };
     modes-nvim = {
       url = "github:mvllow/modes.nvim";
       flake = false;
@@ -105,7 +109,7 @@
       # Following this repository's nixpkgs changes derivations and cache identities.
       # Keep the Darwin pnpm store fix until upstream PR #150967 is merged.
       # Pin the declaration too: a normal flake update must not drop the fix.
-      url = "github:NousResearch/hermes-agent/bdacea614b263252972fe5dbcbbe9edba271558b";
+      url = "github:NousResearch/hermes-agent/511bab3d6b6965df8f48bc86b9bd5f760ebcff15";
     };
   };
 

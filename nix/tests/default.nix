@@ -94,6 +94,7 @@ in
           hermes-lcm
           llm-agents
           mcp-servers
+          mdeval-nvim
           modes-nvim
           nix-darwin
           nix-unit

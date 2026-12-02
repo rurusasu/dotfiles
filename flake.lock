@@ -222,17 +222,17 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1795471873,
-        "narHash": "sha256-hEzMNHz1/SGpTKef7hv9Iuq6kijR6FqbfvLlWCViY2M=",
+        "lastModified": 1794072386,
+        "narHash": "sha256-zAR0vIvg9M2Fj4MqvtVUccCytikR+Ms+D0nkNyNyncc=",
         "owner": "NousResearch",
         "repo": "hermes-agent",
-        "rev": "bdacea614b263252972fe5dbcbbe9edba271558b",
+        "rev": "511bab3d6b6965df8f48bc86b9bd5f760ebcff15",
         "type": "github"
       },
       "original": {
         "owner": "NousResearch",
         "repo": "hermes-agent",
-        "rev": "bdacea614b263252972fe5dbcbbe9edba271558b",
+        "rev": "511bab3d6b6965df8f48bc86b9bd5f760ebcff15",
         "type": "github"
       }
     },
@@ -330,6 +330,22 @@
       "original": {
         "owner": "natsukium",
         "repo": "mcp-servers-nix",
+        "type": "github"
+      }
+    },
+    "mdeval-nvim": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1777792439,
+        "narHash": "sha256-JBHRRovtLc1c4B1dbual3Gd9lcQmq0mQfoEB4ZIi8i4=",
+        "owner": "jubnzv",
+        "repo": "mdeval.nvim",
+        "rev": "5f5cb93519c19b780922ff2369b61350a89549bb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jubnzv",
+        "repo": "mdeval.nvim",
         "type": "github"
       }
     },
@@ -632,6 +648,7 @@
         "home-manager": "home-manager_2",
         "llm-agents": "llm-agents",
         "mcp-servers": "mcp-servers",
+        "mdeval-nvim": "mdeval-nvim",
         "modes-nvim": "modes-nvim",
         "nix-darwin": "nix-darwin",
         "nix-unit": "nix-unit",
