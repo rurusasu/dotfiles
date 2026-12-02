@@ -106,6 +106,7 @@ in
           systems
           treefmt-nix
           xurl
+          yomiyasu
           ;
       };
 

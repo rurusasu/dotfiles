@@ -644,7 +644,8 @@
         "strata-release": "strata-release",
         "systems": "systems_3",
         "treefmt-nix": "treefmt-nix_3",
-        "xurl": "xurl"
+        "xurl": "xurl",
+        "yomiyasu": "yomiyasu"
       }
     },
     "rust-overlay": {
@@ -839,6 +840,22 @@
       "original": {
         "owner": "xdevplatform",
         "repo": "xurl",
+        "type": "github"
+      }
+    },
+    "yomiyasu": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795594822,
+        "narHash": "sha256-fFMFGMrXDIhUTHnzn/wFU3rRw2mFw2diGf2lT9iXxiw=",
+        "owner": "nanaism",
+        "repo": "yomiyasu",
+        "rev": "3979c750b5e1fe9892bd47bb354f0fb51d534ff2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nanaism",
+        "repo": "yomiyasu",
         "type": "github"
       }
     }

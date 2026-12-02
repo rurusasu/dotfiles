@@ -118,12 +118,16 @@ in
       programs.codex = {
         enableMcpIntegration = true;
         marketplaces.home-manager = pstackMarketplace;
-        skills = lib.mapAttrs (name: _: ./skills + "/${name}") (
-          lib.filterAttrs (
-            name: type:
-            type == "directory" && (builtins.readDir (./skills + "/${name}"))."SKILL.md" or null == "regular"
-          ) (builtins.readDir ./skills)
-        );
+        skills =
+          lib.mapAttrs (name: _: ./skills + "/${name}") (
+            lib.filterAttrs (
+              name: type:
+              type == "directory" && (builtins.readDir (./skills + "/${name}"))."SKILL.md" or null == "regular"
+            ) (builtins.readDir ./skills)
+          )
+          // {
+            yomiyasu = inputs.yomiyasu + "/skills/yomiyasu";
+          };
         context = ''
           For every code creation or modification, and for every code review,
           use the available managed skills' descriptions to identify applicable
