@@ -17,7 +17,7 @@ Darwin の標準依存まで利用するため、Linux 向けの `nixos-unstable
 
 Hermes は同梱 Python を使い、プロジェクト依存は `uv` で管理します。必要なプロジェクトでは uv を別途用意し、Python interpreter は直接 `home.packages` に追加しません。X API 同期の公開コマンドは `uv run --no-project --managed-python` を使い、Python の選択も uv に任せます。Nix 内部専用の Python 依存は各 module が管理します。
 
-Hermes は macOS の pnpm store のハッシュ不一致を避けるため、[上流 PR #150967](https://github.com/NousResearch/hermes-agent/pull/150967) の修正を含む head commit `511bab3d6b6965df8f48bc86b9bd5f760ebcff15` に一時固定します。以前のテスト用 merge commit は GitHub から取得できなくなりました。通常の `nix flake update` で修正が外れないよう、`flake.nix` と `flake.lock` の両方で固定し、上流への取り込み後に解除します。
+Hermes は `task update` で GitHub の最新安定リリースに更新します。公式 flake の依存関係とリリースのコミットを `flake.lock` に記録し、インストール時はその版を使います。[Hermes Agent の最新リリース](https://github.com/NousResearch/hermes-agent/releases/latest)
 
 PowerShell は `nix/modules/shells/powershell/` が所有し、`programs.powershell.enable` はユーザー指定により全 OS 共通で既定有効です。Neovim の PowerShell Editor Services も同じ有効化に従います。CI 用シェルは独立して PowerShell の検査・整形依存を用意します。ローカルの treefmt / pre-commit は PowerShell を処理しません。
 
