@@ -332,6 +332,22 @@
         "type": "github"
       }
     },
+    "mdeval-nvim": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1777792439,
+        "narHash": "sha256-JBHRRovtLc1c4B1dbual3Gd9lcQmq0mQfoEB4ZIi8i4=",
+        "owner": "jubnzv",
+        "repo": "mdeval.nvim",
+        "rev": "5f5cb93519c19b780922ff2369b61350a89549bb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jubnzv",
+        "repo": "mdeval.nvim",
+        "type": "github"
+      }
+    },
     "modes-nvim": {
       "flake": false,
       "locked": {
@@ -631,6 +647,7 @@
         "home-manager": "home-manager_2",
         "llm-agents": "llm-agents",
         "mcp-servers": "mcp-servers",
+        "mdeval-nvim": "mdeval-nvim",
         "modes-nvim": "modes-nvim",
         "nix-darwin": "nix-darwin",
         "nix-unit": "nix-unit",

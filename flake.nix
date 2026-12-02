@@ -92,6 +92,10 @@
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    mdeval-nvim = {
+      url = "github:jubnzv/mdeval.nvim";
+      flake = false;
+    };
     modes-nvim = {
       url = "github:mvllow/modes.nvim";
       flake = false;
