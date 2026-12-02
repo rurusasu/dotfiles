@@ -16,6 +16,7 @@ in
     ../../modules/1password/darwin.nix
     ../../modules/fonts/darwin.nix
     ../../modules/google-drive
+    ../../modules/kindle/darwin.nix
     ../../modules/ssh/darwin.nix
     ../../modules/tailscale/darwin.nix
     inputs.home-manager.darwinModules.home-manager
@@ -53,6 +54,7 @@ in
       ];
     };
   };
+  programs.kindle.enable = true;
   # The locked nixos-render-docs rejects nix-darwin's manual flags.
   documentation.enable = false;
   users.users.${user}.home = "/Users/${user}";
