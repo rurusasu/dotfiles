@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   user = config.wsl.defaultUser;
   home = config.home-manager.users.${user};
@@ -39,6 +44,7 @@ in
     {
       muse = {
         isNormalUser = true;
+        packages = [ (pkgs.python3.withPackages (pythonPackages: [ pythonPackages.markdown-it-py ])) ];
         openssh.authorizedKeys.keys = [ "restrict ${home.dotfiles.ssh.muse.publicKey}" ];
       };
     }
