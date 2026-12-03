@@ -42,6 +42,6 @@ sudo /nix/var/nix/profiles/system/sw/bin/darwin-rebuild activate
 
 ## Amazon Kindle
 
-nix-darwin は、Mac の主ユーザーがログインしている状態で構成を反映すると、Mac App Store から Amazon Kindle をインストールします。App Store に Apple Account でサインインし、購入の確認が表示されたら承認してください。アプリの更新は App Store が管理します。
+Mac App Store で Amazon Kindle の **入手** を選んでください。インストール後の更新も App Store で行います。
 
 [Mac App Store の Amazon Kindle](https://apps.apple.com/jp/app/amazon-kindle/id302584613?platform=mac)
