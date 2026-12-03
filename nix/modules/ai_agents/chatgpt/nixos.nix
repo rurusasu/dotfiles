@@ -9,8 +9,14 @@ let
   inherit (import ./codex-bundle.nix { inherit lib pkgs; } chatgpt) bundledCodex;
 in
 {
-  users.users.muse.packages = [
-    bundledCodex
-    pkgs.bubblewrap
-  ];
+  options.dotfiles.muse.codex.enable =
+    lib.mkEnableOption "the bundled Codex CLI for the WSL Muse user";
+
+  config = {
+    dotfiles.muse.codex.enable = lib.mkDefault true;
+    users.users.muse.packages = lib.mkIf config.dotfiles.muse.codex.enable [
+      bundledCodex
+      pkgs.bubblewrap
+    ];
+  };
 }
