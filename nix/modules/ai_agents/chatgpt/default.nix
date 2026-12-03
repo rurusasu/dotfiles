@@ -144,8 +144,9 @@ in
           plan_mode_reasoning_effort = "ultra";
           model_reasoning_summary = "auto";
           model_verbosity = "low";
-          approval_policy = "on-request";
-          default_permissions = ":workspace";
+          approval_policy = if pkgs.stdenv.hostPlatform.isDarwin then "never" else "on-request";
+          default_permissions =
+            if pkgs.stdenv.hostPlatform.isDarwin then ":danger-full-access" else ":workspace";
           web_search = "live";
           features = {
             # The app-bundled CLI lacks the complete package layout required by
