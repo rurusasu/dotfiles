@@ -16,7 +16,6 @@ in
     ../../modules/1password/darwin.nix
     ../../modules/fonts/darwin.nix
     ../../modules/google-drive
-    ../../modules/kindle/darwin.nix
     ../../modules/ssh/darwin.nix
     ../../modules/tailscale/darwin.nix
     ../../modules/zvec-grep/darwin.nix
