@@ -216,7 +216,7 @@ strata launch --family qwen --model q2_0 --context 32k --parallel 1 \
 mdeval.nvim は固定中の nixpkgs に収録されていないため、公式 GitHub のソースを `mdeval-nvim` input で固定します。SnipRun は共通の nixpkgs から取得します。
 zdiff.nvim は固定中の nixpkgs に収録されていないため、公式 GitHub のソースを `zdiff-nvim` input で固定します。
 
-zvec-grep は固定中の nixpkgs に収録されていないため、公式 npm レジストリのプラットフォーム別配布物をバージョンと SHA-256 で固定します。CLI は `zg` で起動します。
+zvec-grep は固定中の nixpkgs に収録されていないため、Linux と WSL では公式 npm の配布物をバージョンと SHA-256 で固定します。macOS では `darwin-rebuild switch` が Homebrew の公式 formula を適用します。Mac には事前に Homebrew をインストールしてください。CLI は `zg` で起動します。[Homebrew の zvec-grep](https://formulae.brew.sh/formula/zvec-grep)
 
 Neovim / Hermes の追加プラグインと formatter の入力は、アプリ本体とは別の依存です。source input は引き続き `flake.lock` で固定し、設定を持つ実 module は `default.nix` として imports に明示します。
 
@@ -246,7 +246,7 @@ Hermes の root・Desktop・gateway は公式 Home Manager module、named profil
 
 統合・Home Manager 単独構成は同じ `nix/home/default.nix` を使います。アプリの対応 OS 判定は各 module が所有し、ホストごとの enable 一覧は作りません。
 
-macOS の Steam と Google Drive も各 module が公式配布物を Nix で管理します。Homebrew は使いません。Hyprland・1Password・Podman の OS 設定も各アプリ配下の `nixos.nix` が所有します。
+macOS の Steam と Google Drive も各 module が公式配布物を Nix で管理します。zvec-grep は macOS で Homebrew を使います。Hyprland・1Password・Podman の OS 設定も各アプリ配下の `nixos.nix` が所有します。
 
 [共通のキー割り当て](../chezmoi/omarchy.md) は `nix/home/keybindings/` に一度だけ定義し、host が OS 統合と有効化を担当します。共通データや純粋な設定生成関数は Home Manager module ではないため、`imports` に渡しません。
 

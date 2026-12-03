@@ -15,10 +15,6 @@ let
       platform = "linux-arm64-gnu";
       hash = "sha256-zngeqsOPSjP21i0UMtG2pjsdUQt2kxgc1YrKLtuyhHM=";
     };
-    aarch64-darwin = {
-      platform = "darwin-arm64";
-      hash = "sha256-/p2bvUcySwz2AcVOJXUpKOfXOvhHtxloq2BTcTLYpHw=";
-    };
   };
   source = sources.${system};
 in

@@ -18,7 +18,10 @@ in
   };
 
   config = lib.mkMerge [
-    { programs.zvec-grep.enable = lib.meta.availableOn pkgs.stdenv.hostPlatform cfg.package; }
+    {
+      programs.zvec-grep.enable =
+        pkgs.stdenv.hostPlatform.isLinux && lib.meta.availableOn pkgs.stdenv.hostPlatform cfg.package;
+    }
     (lib.mkIf cfg.enable {
       home.packages = [ cfg.package ];
     })
