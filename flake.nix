@@ -96,6 +96,10 @@
       url = "github:jubnzv/mdeval.nvim";
       flake = false;
     };
+    zdiff-nvim = {
+      url = "github:martindur/zdiff.nvim";
+      flake = false;
+    };
     modes-nvim = {
       url = "github:mvllow/modes.nvim";
       flake = false;

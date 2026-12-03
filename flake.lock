@@ -662,7 +662,8 @@
         "systems": "systems_3",
         "treefmt-nix": "treefmt-nix_3",
         "xurl": "xurl",
-        "yomiyasu": "yomiyasu"
+        "yomiyasu": "yomiyasu",
+        "zdiff-nvim": "zdiff-nvim"
       }
     },
     "rust-overlay": {
@@ -873,6 +874,22 @@
       "original": {
         "owner": "nanaism",
         "repo": "yomiyasu",
+        "type": "github"
+      }
+    },
+    "zdiff-nvim": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793343988,
+        "narHash": "sha256-J6gJ7zSgUzWhKE5K6aqbVJgBymaUr0SgKowyfAZ+q88=",
+        "owner": "martindur",
+        "repo": "zdiff.nvim",
+        "rev": "2fed32c25c99be11b743f5c984f482e974d8ecf8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "martindur",
+        "repo": "zdiff.nvim",
         "type": "github"
       }
     }
