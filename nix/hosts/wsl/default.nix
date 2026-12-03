@@ -13,6 +13,7 @@ in
 {
   imports = [
     ../linux
+    ../../modules/ai_agents/chatgpt/nixos.nix
     ../../modules/ssh/nixos.nix
     ../../modules/tailscale/nixos.nix
     inputs.nixos-wsl.nixosModules.wsl
