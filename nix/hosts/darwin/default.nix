@@ -41,6 +41,7 @@ in
       SHOWFULLNAME = false;
     };
   };
+  environment.systemPath = [ "${config.homebrew.prefix}/bin" ];
   homebrew = {
     enable = true;
     greedyCasks = true;
