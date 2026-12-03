@@ -37,9 +37,23 @@ dia_url=$(DOTFILES_FLAKE_ROOT="$flake_root" nix "${nix_options[@]}" eval --refre
     assert versions != [];
     "https://releases.diabrowser.com/release/Dia-" + builtins.head (builtins.head versions) + ".dmg"
 ')
+hermes_tag=$(DOTFILES_FLAKE_ROOT="$flake_root" nix "${nix_options[@]}" eval --refresh --impure --raw --expr '
+  let
+    declaration = (import ((builtins.getEnv "DOTFILES_FLAKE_ROOT") + "/flake.nix")).inputs.hermes-agent or {};
+    release = builtins.fromJSON (builtins.readFile (builtins.fetchTree {
+      type = "file";
+      url = "https://api.github.com/repos/NousResearch/hermes-agent/releases/latest";
+    }).outPath);
+  in if (declaration.url or null) != "github:NousResearch/hermes-agent" then "" else
+    assert builtins.match "v[0-9]+[.][0-9]+[.][0-9]+" release.tag_name != null;
+    release.tag_name
+')
 overrides=()
 if [[ -n $dia_url ]]; then
-  overrides=(--override-input dia "file+$dia_url")
+  overrides+=(--override-input dia "file+$dia_url")
+fi
+if [[ -n $hermes_tag ]]; then
+  overrides+=(--override-input hermes-agent "github:NousResearch/hermes-agent/$hermes_tag")
 fi
 nix "${nix_options[@]}" flake update --flake "$flake_ref" \
   --reference-lock-file "$lock_file" --output-lock-file "$updated" ${overrides[@]+"${overrides[@]}"}

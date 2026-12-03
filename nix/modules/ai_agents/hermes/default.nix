@@ -7,6 +7,13 @@
   ...
 }:
 let
+  hermes = inputs.hermes-agent;
+  system = pkgs.stdenv.hostPlatform.system;
+  hermesPkgs = hermes.inputs.nixpkgs.legacyPackages.${system};
+  needsDarwinPnpmHash =
+    pkgs.stdenv.hostPlatform.isDarwin
+    && (hermes.rev or null) == "a6d60eda2aa6d0bf59189a79647ca8e35600a141";
+
   secretReferences = config.dotfiles.onePassword.secrets.references;
 in
 {
@@ -23,6 +30,27 @@ in
         gateway.enable = true;
       };
     }
+    (lib.mkIf needsDarwinPnpmHash {
+      services.hermes-agent.package = lib.mkDefault (
+        hermes.packages.${system}.default.override {
+          callPackage =
+            path: args:
+            hermesPkgs.callPackage path (
+              args
+              // lib.optionalAttrs (builtins.isPath path && toString path == "${hermes}/nix/lib.nix") {
+                fetchPnpmDeps =
+                  pnpmArgs:
+                  hermesPkgs.fetchPnpmDeps (
+                    pnpmArgs
+                    // {
+                      hash = "sha256-w9iAUM/4/ASx8XT5+Fx92PyfwRwplpmleWX5JrUbT7s=";
+                    }
+                  );
+              }
+            );
+        }
+      );
+    })
     (lib.mkIf
       (
         pkgs.stdenv.hostPlatform.isLinux
