@@ -54,7 +54,6 @@ in
       ];
     };
   };
-  programs.kindle.enable = true;
   # The locked nixos-render-docs rejects nix-darwin's manual flags.
   documentation.enable = false;
   users.users.${user}.home = "/Users/${user}";
