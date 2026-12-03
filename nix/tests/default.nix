@@ -108,6 +108,7 @@ in
           treefmt-nix
           xurl
           yomiyasu
+          zdiff-nvim
           ;
       };
 

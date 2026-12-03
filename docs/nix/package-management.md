@@ -214,6 +214,9 @@ strata launch --family qwen --model q2_0 --context 32k --parallel 1 \
 ```
 
 mdeval.nvim は固定中の nixpkgs に収録されていないため、公式 GitHub のソースを `mdeval-nvim` input で固定します。SnipRun は共通の nixpkgs から取得します。
+zdiff.nvim は固定中の nixpkgs に収録されていないため、公式 GitHub のソースを `zdiff-nvim` input で固定します。
+
+zvec-grep は固定中の nixpkgs に収録されていないため、公式 npm レジストリのプラットフォーム別配布物をバージョンと SHA-256 で固定します。CLI は `zg` で起動します。
 
 Neovim / Hermes の追加プラグインと formatter の入力は、アプリ本体とは別の依存です。source input は引き続き `flake.lock` で固定し、設定を持つ実 module は `default.nix` として imports に明示します。
 

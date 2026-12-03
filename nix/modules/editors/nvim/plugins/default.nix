@@ -23,6 +23,7 @@
     ./treesitter.nix
     ./web-devicons.nix
     ./which-key.nix
+    ./zdiff.nix
   ];
   home.packages =
     lib.mkIf config.programs.nixvim.enable
