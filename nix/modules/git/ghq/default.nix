@@ -18,7 +18,12 @@
     { programs.ghq.enable = true; }
     (lib.mkIf config.programs.ghq.enable {
       home.packages = [ pkgs.ghq ];
-      home.sessionVariables.GHQ_ROOT = config.programs.ghq.root;
+      home.sessionVariables.GHQ_ROOT = lib.concatStringsSep ":" (
+        lib.unique (
+          [ config.programs.ghq.root ]
+          ++ lib.optional config.programs.gwq.enable config.programs.gwq.settings.worktree.basedir
+        )
+      );
       programs.git.settings.ghq.user =
         lib.mkIf config.programs.git.enable (import ../../../home/settings.nix).username;
     })

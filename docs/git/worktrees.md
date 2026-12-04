@@ -4,6 +4,16 @@ worktree の作成・移動・一覧・削除には [gwq](https://github.com/d-k
 Unix CLI の導入、設定と Bash / Zsh の補完・移動連携は
 `nix/modules/git/gwq/default.nix` が管理する。既存の `git gtr` も `gwq add` に転送する。
 
+## ghq で取得したリポジトリから worktree を作る
+
+`ghq get` は `~/ghq` にクローンする。`gwq add` は `~/worktrees` に worktree を作成する。
+両方を有効にすると `ghq list --full-path` と Neovim の `Space f q` にクローンと worktree が並ぶ。
+
+```sh
+cd "$(ghq list --exact --full-path owner/repo)" && gwq add -b feature/example
+gwq cd -g repo:feature/example
+```
+
 ## Windows と WSL の共用
 
 Git の `worktree.useRelativePaths = true` を次の場所で管理する。
