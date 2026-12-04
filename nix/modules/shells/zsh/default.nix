@@ -1,22 +1,11 @@
 {
   config,
   lib,
-  pkgs,
-  platform,
   ...
 }:
 {
   config = lib.mkMerge [
     { programs.zsh.enable = true; }
-    (lib.mkIf (config.programs.zsh.enable && platform == "wsl") {
-      programs.zsh = {
-        initContent = lib.mkBefore ''
-          zstyle ':autocomplete:' delay 0.15
-          zstyle ':autocomplete:list-choices:' min-input 2
-        '';
-      };
-
-    })
     (lib.mkIf config.programs.zsh.enable {
       # ── Shell: zsh ────────────────────────────────────────────────────────
       programs.zsh = {
@@ -61,23 +50,8 @@
             add-zsh-hook precmd __disable_mouse_reporting
           '')
         ];
-        # 補完パッケージは維持し、compinit は zsh-autocomplete に任せる。
         enableCompletion = true;
-        completionInit = "";
-        plugins = [
-          {
-            name = "zsh-autocomplete";
-            src = pkgs.zsh-autocomplete;
-            file = "share/zsh-autocomplete/zsh-autocomplete.plugin.zsh";
-          }
-        ];
       };
-
-      # zsh-autocomplete writes recent cd locations under XDG_DATA_HOME/zsh.
-      # The plugin does not create that parent directory itself.
-      home.activation.createZshDataDirectory = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        run mkdir -p -- ${lib.escapeShellArg (config.xdg.dataHome + "/zsh")}
-      '';
     })
   ];
 }
