@@ -49,6 +49,7 @@
     ./superfile
     ./terminals/ghostty
     ./terminals/herdr
+    ./terminals/rex
     ./zvec-grep
   ];
 }
