@@ -21,6 +21,14 @@ in
     { programs.rex.enable = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin true; }
     (lib.mkIf cfg.enable {
       home.packages = [ cfg.package ];
+      xdg.configFile."rex/init.lua".text = import ./keybindings.nix {
+        inherit lib;
+        herdrKeys = config.programs.herdr.settings.keys or { };
+      };
+      targets.darwin.defaults."com.superlogical.rex" = {
+        "Workspace.cursorShader" = "warp";
+        "Workspace.cursorShadersEnabled" = true;
+      };
     })
   ];
 }
