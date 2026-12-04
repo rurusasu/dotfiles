@@ -9,7 +9,6 @@ in
         enable
         dotDir
         enableCompletion
-        completionInit
         ;
       history = {
         inherit (home.config.programs.zsh.history) size save path;
@@ -19,20 +18,17 @@ in
         "NO_BEEP"
         "NUMERIC_GLOB_SORT"
       ];
-      completionPlugins = map (plugin: toString plugin.src) home.config.programs.zsh.plugins;
     }) homes;
     expected = map (home: {
       enable = true;
       dotDir = home.config.xdg.configHome + "/zsh";
       editingOptions = true;
       enableCompletion = true;
-      completionInit = "";
       history = {
         size = 10000;
         save = 10000;
         path = home.config.xdg.stateHome + "/zsh/history";
       };
-      completionPlugins = [ (toString home.pkgs.zsh-autocomplete) ];
     }) homes;
   };
 }

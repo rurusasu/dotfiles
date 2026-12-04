@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   config = lib.mkMerge [
     { programs.fzf.enable = true; }
@@ -38,6 +43,21 @@
           "--preview-window=right:60%"
         ];
       };
+      programs.zsh.initContent =
+        lib.mkIf
+          (
+            config.programs.zsh.enable
+            && config.programs.zsh.enableCompletion
+            && config.programs.fzf.enableZshIntegration
+          )
+          (
+            lib.mkOrder 920 ''
+              # fzf-tab wraps the Tab widget installed by Home Manager's fzf integration.
+              zstyle ':completion:*:descriptions' format '[%d]'
+              zstyle ':completion:*' menu no
+              source ${pkgs.zsh-fzf-tab}/share/fzf-tab/fzf-tab.plugin.zsh
+            ''
+          );
     })
   ];
 }
