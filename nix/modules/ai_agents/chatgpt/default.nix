@@ -6,17 +6,11 @@
   ...
 }:
 let
-  appResources =
-    if pkgs.stdenv.hostPlatform.isDarwin then
-      "${config.programs.chatgpt.package}/Applications/ChatGPT.app/Contents/Resources"
-    else
-      "${config.programs.chatgpt.package}/lib/chatgpt/resources";
-  resources =
-    if pkgs.stdenv.hostPlatform.isDarwin then "${appResources}/codex-cli/bin" else appResources;
-  bundledCodex = pkgs.runCommand "chatgpt-bundled-codex" { } ''
-    mkdir -p "$out/bin"
-    ln -s ${lib.escapeShellArg "${resources}/codex"} "$out/bin/codex"
-  '';
+  inherit (import ./codex-bundle.nix { inherit lib pkgs; } config.programs.chatgpt.package)
+    appResources
+    resources
+    bundledCodex
+    ;
   pstackMarketplace = pkgs.linkFarm "codex-pstack-marketplace" [
     {
       name = ".agents/plugins/marketplace.json";

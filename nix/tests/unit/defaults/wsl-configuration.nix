@@ -183,6 +183,7 @@ in
             modules = [
               ({ lib, ... }: {
                 dotfiles.fonts.enable = lib.mkForce false;
+                dotfiles.muse.codex.enable = false;
                 home-manager.users.nixos = {
                   dotfiles.onePassword.enable = lib.mkForce false;
                   programs.git.enable = lib.mkForce false;
@@ -204,6 +205,9 @@ in
         onePasswordInterop = disabledHome.home.sessionVariables ? WSLENV;
         onePasswordBridge = disabledHome.home.file ? ".local/bin/op-ssh-sign-wsl";
         onePasswordBrowserSupport = config.security.wrappers ? "1Password-BrowserSupport";
+        museHasCodexPackages = builtins.any (
+          package: package.name == "chatgpt-bundled-codex" || package == mkWsl.pkgs.bubblewrap
+        ) config.users.users.muse.packages;
       };
     expected = {
       defaultFonts = true;
@@ -214,6 +218,7 @@ in
       onePasswordInterop = false;
       onePasswordBridge = false;
       onePasswordBrowserSupport = false;
+      museHasCodexPackages = false;
     };
   };
   testWslgServerFontconfigPrependsUdevAndPreservesFallbacks = {
