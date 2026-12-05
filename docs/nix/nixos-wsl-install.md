@@ -112,7 +112,7 @@ NixOS の stateVersion は共通 entrypoint が設定し、追加引数の指定
 公式 nixos.wsl を手動導入
   -> Invoke-NixosWslSetup -Repository <Windows checkout> -DistroName NixOS
   -> checkout 同期（公式既定ユーザー nixos）
-  -> nixos-rebuild switch --flake path:<checkout>#wsl --impure --no-update-lock-file
+  -> nixos-rebuild switch --flake path:<checkout>#nixos --impure --no-update-lock-file
 ```
 
 初期 NixOS-WSL イメージには Git CLI がないため、ローカル checkout は明示的な `path:` flake として扱います。

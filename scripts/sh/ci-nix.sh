@@ -146,7 +146,7 @@ build)
     ')
     record_root darwin rebuild "$rebuild"
   elif [[ $target == wsl ]]; then
-    system=$(nix build --impure --out-link "$CI_STATE/system" --no-update-lock-file --print-out-paths --print-build-logs "$source#nixosConfigurations.wsl.config.system.build.toplevel")
+    system=$(nix build --impure --out-link "$CI_STATE/system" --no-update-lock-file --print-out-paths --print-build-logs "$source#nixosConfigurations.nixos.config.system.build.toplevel")
     record_root wsl system "$system"
   else
     if [[ ${CI_LINUX_REQUIRED:-false} == true ]]; then
