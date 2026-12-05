@@ -176,7 +176,7 @@ function Invoke-NixosWslSetup {
 
     # Validate the declaration being applied; none retains the independent WSL checkout.
     $userFlake = if ($syncMode -eq 'none') { $repo } else { $source }
-    $selectedFlake = if ($FlakeReference) { $FlakeReference } else { 'path:' + $userFlake + '#wsl' }
+    $selectedFlake = if ($FlakeReference) { $FlakeReference } else { 'path:' + $userFlake + '#nixos' }
     $selection = $selectedFlake.LastIndexOf('#')
     $configurationRoot = $selectedFlake.Substring(0, $selection)
     $configurationName = $selectedFlake.Substring($selection + 1)
@@ -215,7 +215,7 @@ function Invoke-NixosWslSetup {
     $qTarget = ConvertTo-WslArgument $target
     Invoke-SetupCommand "test -f $qTarget/flake.nix; test -f $qTarget/flake.lock" | Out-Host
 
-    $deploymentFlake = if ($FlakeReference) { $FlakeReference } else { 'path:' + $target + '#wsl' }
+    $deploymentFlake = if ($FlakeReference) { $FlakeReference } else { 'path:' + $target + '#nixos' }
     Invoke-SetupCommand "nixos-rebuild switch --flake $(ConvertTo-WslArgument $deploymentFlake) --impure --no-update-lock-file --option accept-flake-config true --option experimental-features 'nix-command flakes'" | Out-Host
 
     if ($target -ne $source) {

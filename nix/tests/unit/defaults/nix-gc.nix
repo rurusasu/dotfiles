@@ -11,7 +11,7 @@ let
     "aarch64-linux"
     "aarch64-darwin"
   ];
-  nixos = registered.nixosConfigurations.wsl;
+  nixos = registered.nixosConfigurations.nixos;
   native = inputs.nixpkgs.lib.nixosSystem {
     system = "x86_64-linux";
     specialArgs = {

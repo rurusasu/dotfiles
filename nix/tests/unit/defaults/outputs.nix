@@ -60,7 +60,7 @@ in
   testRegisteredWslIntegratesHomeManagerWithItsDefaultUser = {
     expr =
       let
-        cfg = inputs.self.nixosConfigurations.wsl.config;
+        cfg = inputs.self.nixosConfigurations.nixos.config;
         home = cfg.home-manager.users.${cfg.wsl.defaultUser};
       in
       {

@@ -33,6 +33,7 @@ EOF
   run "$REPO_ROOT/scripts/sh/install-nixos.sh"
   [ "$status" -eq 0 ]
   grep -q 'sudo nixos-rebuild switch' "$TEST_LOG"
+  grep -Fq -- "--flake $REPO_ROOT#nixos " "$TEST_LOG"
   grep -q -- '--no-update-lock-file' "$TEST_LOG"
   ! grep -q 'flake update' "$TEST_LOG"
 }
@@ -50,5 +51,6 @@ EOF
   run "$REPO_ROOT/scripts/sh/install-nixos.sh"
   [ "$status" -eq 0 ]
   grep -q 'sudo nixos-rebuild switch' "$TEST_LOG"
+  grep -Fq -- "--flake $REPO_ROOT#linux " "$TEST_LOG"
   ! grep -q 'eval --raw' "$TEST_LOG"
 }

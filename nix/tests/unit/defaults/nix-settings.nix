@@ -2,7 +2,7 @@
 let
   registered = (code.nix.defaults inputs).configurations;
   darwin = registered.darwinConfigurations.macos.config;
-  wsl = registered.nixosConfigurations.wsl.config;
+  wsl = registered.nixosConfigurations.nixos.config;
   settings = config: {
     inherit (config.nix.settings)
       accept-flake-config

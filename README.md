@@ -298,11 +298,11 @@ wsl --shutdown
 
 ## キーパス
 
-| Location                  | Description                             |
-| ------------------------- | --------------------------------------- |
-| `~/.dotfiles`             | Windows dotfiles へのシンボリックリンク |
-| `nixosConfigurations.wsl` | WSL ホスト用 Flake attribute            |
-| `chezmoi/`                | User dotfiles (chezmoi source)          |
+| Location                    | Description                             |
+| --------------------------- | --------------------------------------- |
+| `~/.dotfiles`               | Windows dotfiles へのシンボリックリンク |
+| `nixosConfigurations.nixos` | WSL ホスト用 Flake attribute            |
+| `chezmoi/`                  | User dotfiles (chezmoi source)          |
 
 ## ターミナル設定
 
@@ -324,9 +324,11 @@ wsl --shutdown
 
 ### ビルドエラー
 
+ホスト名が `nixos` の WSL では、構成名の `#nixos` を省略できます。
+
 ```bash
 # ドライランでエラーを確認
-sudo nixos-rebuild dry-build --flake ~/.dotfiles#wsl --impure
+sudo nixos-rebuild dry-build --flake ~/.dotfiles --impure
 ```
 
 ### installer が途中で停止した
