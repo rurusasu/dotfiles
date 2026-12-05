@@ -38,10 +38,12 @@ in
           ++ lib.optional config.programs.gwq.enable config.programs.gwq.settings.worktree.basedir
         )
       );
-      programs.git.settings.ghq.user =
-        lib.mkIf config.programs.git.enable (import ../../../home/settings.nix).username;
-      programs.bash.initExtra = lib.mkIf config.programs.fzf.enable dev;
-      programs.zsh.initContent = lib.mkIf config.programs.fzf.enable dev;
+      programs = {
+        git.settings.ghq.user =
+          lib.mkIf config.programs.git.enable (import ../../../home/settings.nix).username;
+        bash.initExtra = lib.mkIf config.programs.fzf.enable dev;
+        zsh.initContent = lib.mkIf config.programs.fzf.enable dev;
+      };
     })
   ];
 }
