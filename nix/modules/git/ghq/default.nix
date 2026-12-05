@@ -4,6 +4,20 @@
   pkgs,
   ...
 }:
+let
+  dev = ''
+    dev() {
+      local directory session
+      directory="$(ghq list --full-path | fzf)" || return
+      cd -- "$directory" || return
+
+      if [ -n "''${TMUX:-}" ]; then
+        session="''${directory##*/}"
+        tmux rename-session "''${session//./-}"
+      fi
+    }
+  '';
+in
 {
   options.programs.ghq = {
     enable = lib.mkEnableOption "ghq repository management";
@@ -26,6 +40,8 @@
       );
       programs.git.settings.ghq.user =
         lib.mkIf config.programs.git.enable (import ../../../home/settings.nix).username;
+      programs.bash.initExtra = lib.mkIf config.programs.fzf.enable dev;
+      programs.zsh.initContent = lib.mkIf config.programs.fzf.enable dev;
     })
   ];
 }
