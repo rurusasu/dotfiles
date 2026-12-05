@@ -1,0 +1,100 @@
+name: Dot CI relay
+
+on:
+  workflow_run:
+    workflows: [Bootstrap CI, Chezmoi CI]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: dot-ci-relay-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
+  cancel-in-progress: false
+
+jobs:
+  relay:
+    if: >-
+      vars.DOT_CI_RELAY_ENABLED == 'true' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Publish a CI completion signal for Dot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+          const run = event.workflow_run;
+          const repo = event.repository;
+          const workflowPaths = {
+            'Bootstrap CI': '.github/workflows/ci-nix.yml',
+            'Chezmoi CI': '.github/workflows/ci-chezmoi.yml',
+          };
+
+          async function api(endpoint, query = {}, body) {
+            const url = new URL(`${process.env.GITHUB_API_URL}/repos/${process.env.GITHUB_REPOSITORY}${endpoint}`);
+            url.search = new URLSearchParams(query).toString();
+            const response = await fetch(url, {
+              method: body ? 'POST' : 'GET',
+              headers: {
+                Authorization: `Bearer ${process.env.GH_TOKEN}`,
+                Accept: 'application/vnd.github+json',
+                'X-GitHub-Api-Version': '2022-11-28',
+              },
+              body: body ? JSON.stringify(body) : undefined,
+            });
+            if (!response.ok) throw new Error(`GitHub API request failed: ${response.status} ${endpoint}`);
+            return response.json();
+          }
+
+          async function main() {
+            if (event.action !== 'completed' ||
+              run.event !== 'pull_request' ||
+              run.status !== 'completed' ||
+              !['success', 'failure'].includes(run.conclusion) ||
+              run.repository?.id !== repo.id ||
+              run.head_repository?.id !== repo.id ||
+              workflowPaths[run.name] !== run.path?.split('@')[0] ||
+              !/^[0-9a-f]{40}$/.test(run.head_sha) ||
+              !Number.isSafeInteger(run.id) ||
+              !Number.isSafeInteger(run.run_attempt)) return;
+
+            // The payload's PR array can be empty. Look up the same-repo branch independently.
+            const pulls = await api('/pulls', {
+              state: 'open',
+              head: `${repo.owner.login}:${run.head_branch}`,
+              base: repo.default_branch,
+              per_page: 100,
+            });
+            const candidates = pulls.filter(pr =>
+              pr.state === 'open' && !pr.draft &&
+              pr.user?.id === repo.owner.id &&
+              pr.base?.repo?.id === repo.id && pr.base.ref === repo.default_branch &&
+              pr.head?.repo?.id === repo.id && pr.head.ref === run.head_branch &&
+              pr.head.ref !== repo.default_branch && pr.head.sha === run.head_sha
+            );
+            if (candidates.length !== 1) return;
+            const [pr] = candidates;
+            const marker = `<!-- dot-ci-completed:v1 run=${run.id} attempt=${run.run_attempt} head=${run.head_sha} result=${run.conclusion} -->`;
+            for (let page = 1; ; page++) {
+              const comments = await api(`/issues/${pr.number}/comments`, { per_page: 100, page });
+              if (comments.some(comment =>
+                comment.user?.login === 'github-actions[bot]' &&
+                comment.user?.type === 'Bot' &&
+                comment.body?.startsWith(marker + '\n')
+              )) return;
+              if (comments.length < 100) break;
+            }
+
+            const link = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${run.id}/attempts/${run.run_attempt}`;
+            await api(`/issues/${pr.number}/comments`, {}, {
+              body: `${marker}\n[${run.name} #${run.run_number} (attempt ${run.run_attempt})](${link}) completed: **${run.conclusion}** (\`${run.head_sha.slice(0, 12)}\`).`,
+            });
+          }
+          main().catch(error => { console.error(error.message); process.exitCode = 1; });
+          NODE
