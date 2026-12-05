@@ -127,9 +127,18 @@ in
             };
 
             git_status = {
-              ahead = "";
-              behind = "";
-              diverged = "";
+              format = "([$ahead_behind$stashed$conflicted$staged$renamed$deleted$modified$typechanged$untracked]($style))";
+              ahead = "⇡\${count} ";
+              behind = "⇣\${count} ";
+              diverged = "⇣\${behind_count} ⇡\${ahead_count} ";
+              stashed = "*\${count} ";
+              conflicted = "~\${count} ";
+              staged = "+\${count} ";
+              renamed = "R\${count} ";
+              deleted = "-\${count} ";
+              modified = "!\${count} ";
+              typechanged = "T\${count} ";
+              untracked = "?\${count} ";
             }
             // lib.optionalAttrs windowsHelperEnabled { windows_starship = toString windowsHelper; };
 
