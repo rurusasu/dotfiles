@@ -4,7 +4,7 @@ let
 in
 {
   nixosConfigurations = {
-    wsl = inputs.nixpkgs.lib.nixosSystem {
+    nixos = inputs.nixpkgs.lib.nixosSystem {
       specialArgs = {
         inherit inputs;
         platform = "wsl";
