@@ -16,7 +16,7 @@ let
 in
 {
   options.dotfiles.onePassword = {
-    enable = lib.mkEnableOption "1Password CLI and desktop integration";
+    enable = lib.mkEnableOption "1Password CLI and desktop SSH integration";
     darwinAppPath = lib.mkOption {
       type = lib.types.str;
       readOnly = true;
@@ -67,9 +67,7 @@ in
         packages = [
           pkgs._1password-cli
         ]
-        ++ lib.optional (
-          pkgs.stdenv.hostPlatform.isLinux && !config.submoduleSupport.enable
-        ) pkgs._1password-gui;
+        ++ lib.optional (!pkgs.stdenv.hostPlatform.isDarwin) pkgs._1password-gui;
         activation.onepasswordApplicationRegistration = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
           lib.hm.dag.entryAfter [ "copyApps" ] ''
             if [[ -d ${lib.escapeShellArg config.dotfiles.onePassword.darwinAppPath} ]]; then

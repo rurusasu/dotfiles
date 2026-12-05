@@ -27,6 +27,14 @@ in
       ${pkgs.coreutils}/bin/install --compare -m 0644 ${pkgs.noto-fonts-color-emoji}/share/fonts/noto/NotoColorEmoji.ttf ${fontDirectory}/NotoColorEmoji.ttf
     '';
   };
+  home-manager.users.${user} =
+    { config, ... }:
+    {
+      programs = {
+        ghq.root = "/mnt/d/ghq";
+        gwq.settings.worktree.basedir = config.programs.ghq.root;
+      };
+    };
   assertions = [
     {
       assertion = builtins.substring 0 1 repository == "/" && !(lib.hasInfix "*" repository);

@@ -111,20 +111,6 @@ in
     };
   };
 
-  testWslOnePasswordBrowserSupportUsesDedicatedGroup = {
-    expr =
-      let
-        wrapper = defaultConfig.security.wrappers."1Password-BrowserSupport";
-      in
-      {
-        inherit (wrapper) group setgid;
-      };
-    expected = {
-      group = "onepassword";
-      setgid = true;
-    };
-  };
-
   testWslOnePasswordPermissionsFollowEnabledHermesServices = {
     expr =
       map
@@ -204,7 +190,7 @@ in
         onePasswordEnvironment = disabledHome.home.sessionVariables ? OP_ACCOUNT;
         onePasswordInterop = disabledHome.home.sessionVariables ? WSLENV;
         onePasswordBridge = disabledHome.home.file ? ".local/bin/op-ssh-sign-wsl";
-        onePasswordBrowserSupport = config.security.wrappers ? "1Password-BrowserSupport";
+        onePasswordGui = builtins.elem mkWsl.pkgs._1password-gui disabledHome.home.packages;
         museHasCodexPackages = builtins.any (
           package: package.name == "chatgpt-bundled-codex" || package == mkWsl.pkgs.bubblewrap
         ) config.users.users.muse.packages;
@@ -217,7 +203,7 @@ in
       onePasswordEnvironment = false;
       onePasswordInterop = false;
       onePasswordBridge = false;
-      onePasswordBrowserSupport = false;
+      onePasswordGui = false;
       museHasCodexPackages = false;
     };
   };
