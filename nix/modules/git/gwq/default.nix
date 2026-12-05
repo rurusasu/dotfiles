@@ -23,9 +23,10 @@ in
       home.packages = [ pkgs.gwq ];
       programs.gwq.settings = {
         worktree = {
-          basedir = lib.mkDefault (config.home.homeDirectory + "/worktrees");
+          basedir = lib.mkDefault config.programs.ghq.root;
           auto_mkdir = lib.mkDefault true;
         };
+        naming.template = lib.mkDefault "{{.Host}}/{{.Owner}}/{{.Repository}}={{.Branch}}";
         cd.launch_shell = lib.mkDefault false;
       };
 

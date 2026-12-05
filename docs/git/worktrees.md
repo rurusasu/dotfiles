@@ -6,13 +6,18 @@ Unix CLI の導入、設定と Bash / Zsh の補完・移動連携は
 
 ## ghq で取得したリポジトリから worktree を作る
 
-`ghq get` は `~/ghq` にクローンする。`gwq add` は `~/worktrees` に worktree を作成する。
-両方を有効にすると `ghq list --full-path` と Neovim の `Space f q` にクローンと worktree が並ぶ。
+`ghq get` は `~/ghq/<host>/<owner>/<repo>` にクローンする。
+`gwq add` は同じ階層に `<repo>=<branch>` という名前で worktree を作る。
+ブランチ名の `/` は `-` に置き換わる。
 
 ```sh
 cd "$(ghq list --exact --full-path owner/repo)" && gwq add -b feature/example
-gwq cd -g repo:feature/example
+dev
 ```
+
+Bash または Zsh で `dev` を実行すると、クローンと worktree を fzf で選んで移動できる。
+tmux 内ではセッション名も選んだディレクトリ名に変わる。
+Neovim では `Space f q` で同じ一覧を開ける。
 
 ## Windows と WSL の共用
 
@@ -24,7 +29,6 @@ Git の `worktree.useRelativePaths = true` を次の場所で管理する。
 | Windows             | `chezmoi/dot_config/git/config` | `%USERPROFILE%/.config/git/config`（chezmoi） |
 
 Git 2.48 以降が必要。Windows / WSL の両方で有効にしてから新しい worktree を作成する。
-gwq の既定の保存先は、すべての Unix ホストでホーム配下の `worktrees` とする。
 `worktree.auto_mkdir = true` により、保存先がなければ初回の `gwq add` で自動作成される。
 Windows / WSL で共用するリポジトリは、worktree も同じ Windows ドライブ内に置く必要がある。
 WSL 内のホームや別ドライブでは、相対リンクでも Windows と共用できない。
