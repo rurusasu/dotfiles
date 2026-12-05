@@ -1,0 +1,107 @@
+name: Apply Tailscale policy
+on:
+  workflow_dispatch:
+    inputs:
+      policy-item-id:
+        description: ID of the policy item in the dedicated 1Password vault
+        type: string
+        required: true
+      policy-sha256:
+        description: SHA-256 of the sorted compact policy JSON with a trailing newline
+        type: string
+        required: true
+permissions: {}
+concurrency:
+  group: tailscale-policy
+  cancel-in-progress: false
+env:
+  POLICY_ITEM_ID: ${{ inputs.policy-item-id }}
+  POLICY_SHA256: ${{ inputs.policy-sha256 }}
+jobs:
+  apply:
+    name: Validate and apply the policy
+    if: github.ref == 'refs/heads/main'
+    environment: tailscale-policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: "1.25.6"
+          cache: false
+      - name: Install Tailscale GitOps pusher
+        env:
+          GOBIN: ${{ runner.temp }}
+        run: go install tailscale.com/cmd/gitops-pusher@b4d39e2fd92538384aa7388fdbeda0ec51973bfc
+      - name: Install 1Password CLI
+        uses: 1Password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50
+        with:
+          version: "2.42.0"
+      - name: Load selected policy from 1Password
+        env:
+          OP_POLICY_VAULT_ID: ${{ vars.OP_POLICY_VAULT_ID }}
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+        run: scripts/sh/tailscale-policy-vault.sh fetch "$RUNNER_TEMP/tailnet-policy.json"
+      - name: Validate and apply the confirmed content
+        env:
+          TS_TAILNET: ${{ vars.TS_TAILNET }}
+          TS_OAUTH_ID: ${{ vars.TS_OAUTH_ID }}
+          TS_OIDC_AUDIENCE: ${{ vars.TS_OIDC_AUDIENCE }}
+        run: |
+          set -euo pipefail
+          : "${TS_TAILNET:?Set TS_TAILNET in the tailscale-policy environment}"
+          : "${TS_OAUTH_ID:?Set TS_OAUTH_ID in the tailscale-policy environment}"
+          : "${TS_OIDC_AUDIENCE:?Set TS_OIDC_AUDIENCE in the tailscale-policy environment}"
+          policy_file="$RUNNER_TEMP/tailnet-policy.json"
+          cache_file="$RUNNER_TEMP/tailnet-policy-etag"
+          trap 'rm -f -- "$policy_file" "$cache_file"' EXIT
+          for operation in test apply; do
+            if ! oidc_token=$(
+              curl --fail --silent --get --data-urlencode "audience=$TS_OIDC_AUDIENCE" \
+                --header "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+                "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -er '.value | select(type == "string" and length > 0)'
+            ) 2>/dev/null; then
+              echo 'Could not obtain a GitHub OIDC assertion.' >&2
+              exit 1
+            fi
+            if ! TS_ID_TOKEN="$oidc_token" "$RUNNER_TEMP/gitops-pusher" \
+              --policy-file="$policy_file" --cache-file="$cache_file" "$operation" >/dev/null 2>&1; then
+              printf 'Tailscale policy %s failed. Service output was suppressed.\n' "$operation" >&2
+              exit 1
+            fi
+          done
+          echo 'Tailscale accepted the policy.'
+  backup:
+    name: Save the applied policy once
+    needs: apply
+    environment: tailscale-policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install 1Password CLI
+        uses: 1Password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50
+        with:
+          version: "2.42.0"
+      - name: Save matching policy to the vault
+        env:
+          OP_POLICY_VAULT_ID: ${{ vars.OP_POLICY_VAULT_ID }}
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+        run: |
+          policy_file="$RUNNER_TEMP/tailnet-policy.json"
+          trap 'rm -f -- "$policy_file"' EXIT
+          scripts/sh/tailscale-policy-vault.sh fetch "$policy_file"
+          scripts/sh/tailscale-policy-vault.sh backup "$policy_file"
