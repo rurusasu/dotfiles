@@ -39,8 +39,8 @@ in
         )
       );
       programs = {
-        git.settings.ghq.user =
-          lib.mkIf config.programs.git.enable (import ../../../home/settings.nix).username;
+        git.settings.ghq.user = lib.mkIf config.programs.git.enable (import ../../../home/settings.nix)
+        .username;
         bash.initExtra = lib.mkIf config.programs.fzf.enable dev;
         zsh.initContent = lib.mkIf config.programs.fzf.enable dev;
       };
