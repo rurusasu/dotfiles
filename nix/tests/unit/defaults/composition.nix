@@ -102,9 +102,9 @@ in
   };
 
   testDarwinHomeDoesNotInstallNautilus = {
-    expr = builtins.any (package: (package.pname or package.name) == "nautilus") (
-      darwin.config.home.packages
-    );
+    expr = builtins.any (
+      package: (package.pname or package.name) == "nautilus"
+    ) darwin.config.home.packages;
     expected = false;
   };
 
