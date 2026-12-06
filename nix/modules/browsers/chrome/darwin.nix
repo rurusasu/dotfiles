@@ -40,7 +40,7 @@ in
       (
         chromeApp=${lib.escapeShellArg chromeApp}
         verifyChrome() {
-          /usr/bin/codesign --verify --deep --strict \
+          /usr/bin/codesign --verify --deep "$@" \
             --test-requirement='=identifier "com.google.Chrome" and anchor apple generic and certificate leaf[subject.OU] = "EQHXZ8M8AV"' \
             "$chromeApp"
         }
@@ -49,14 +49,17 @@ in
           exit 1
         fi
         if [[ -d "$chromeApp" && ! -O "$chromeApp" ]]; then
-          verifyChrome
+          # Finder metadata from an existing installation is removed after synchronization.
+          verifyChrome --strict=symlinks
           /usr/sbin/chown root:wheel "$chromeApp"
         fi
         /bin/mkdir -p "$chromeApp"
         ${lib.getExe pkgs.rsync} --recursive --checksum --perms --links --copy-unsafe-links \
           --specials --delete --owner --group --chown=root:wheel --chmod=u+w,go-w \
           ${lib.escapeShellArg "${pkgs.google-chrome}/Applications/Google Chrome.app/"} "$chromeApp/"
-        verifyChrome
+        /usr/bin/xattr -rsd com.apple.FinderInfo "$chromeApp"
+        /usr/bin/xattr -rsd com.apple.ResourceFork "$chromeApp"
+        verifyChrome --strict
       )
     ''
     # Chrome checks that the machine-wide preference is a real, root-owned file.
