@@ -6,7 +6,7 @@ Unix CLI の導入、設定と Bash / Zsh の補完・移動連携は
 
 ## ghq で取得したリポジトリから worktree を作る
 
-`ghq get` は `~/ghq/<host>/<owner>/<repo>` にクローンする。
+`ghq get` は macOS と Linux では `~/ghq/<host>/<owner>/<repo>`、WSL では `/mnt/d/ghq/<host>/<owner>/<repo>` にクローンする。
 `gwq add` は同じ階層に `<repo>=<branch>` という名前で worktree を作る。
 ブランチ名の `/` は `-` に置き換わる。
 

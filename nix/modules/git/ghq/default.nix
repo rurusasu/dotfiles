@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  platform,
   pkgs,
   ...
 }:
@@ -23,7 +24,7 @@ in
     enable = lib.mkEnableOption "ghq repository management";
     root = lib.mkOption {
       type = lib.types.str;
-      default = config.home.homeDirectory + "/ghq";
+      default = if platform == "wsl" then "/mnt/d/ghq" else config.home.homeDirectory + "/ghq";
       description = "Root directory for repositories managed by ghq.";
     };
   };

@@ -88,6 +88,21 @@ in
     expected = true;
   };
 
+  testWslStoresRepositoriesAndWorktreesOnTheSameWindowsDrive =
+    let
+      wslHome = defaultConfig.home-manager.users.${defaultConfig.wsl.defaultUser};
+    in
+    {
+      expr = {
+        ghqRoot = wslHome.home.sessionVariables.GHQ_ROOT;
+        gwqBaseDirectory = wslHome.programs.gwq.settings.worktree.basedir;
+      };
+      expected = {
+        ghqRoot = "/mnt/d/ghq";
+        gwqBaseDirectory = "/mnt/d/ghq";
+      };
+    };
+
   testWslOnePasswordCliHasDesktopIntegrationPermissions = {
     expr = {
       enabled = defaultConfig.programs._1password.enable;
