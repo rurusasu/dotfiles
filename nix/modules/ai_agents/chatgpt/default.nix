@@ -171,6 +171,9 @@ in
               "pstack@home-manager".enabled = true;
               "linear@openai-curated".enabled = false;
               "notion@openai-curated".enabled = false;
+            }
+            // lib.optionalAttrs (pkgs.stdenv.hostPlatform.isDarwin && config.programs.chromium.enable) {
+              "chrome@openai-bundled".enabled = true;
             };
           # Native desktop cleanup: protected worktrees and snapshots remain upstream-owned.
           desktop = {

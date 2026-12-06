@@ -156,9 +156,23 @@ in
     };
   };
 
-  testDarwinChromeIsExcludedFromSystemPackages = {
-    expr = builtins.any (hasPrefix "google-chrome") (packageNames defaultConfig);
-    expected = false;
+  testDarwinChromeHasCodexIntegrationWithoutDuplicateHomePackage = {
+    expr = {
+      systemPackage = builtins.any (hasPrefix "google-chrome") (packageNames defaultConfig);
+      homePackage = builtins.any (
+        package: (package.pname or package.name) == "google-chrome"
+      ) defaultHome.home.packages;
+      profileExtension =
+        defaultHome.home.file
+          ? "Library/Application Support/Google/Chrome/External Extensions/hehggadaopoacecdllhhajmbjkdcmajg.json";
+      codexPlugin = defaultHome.programs.codex.settings.plugins."chrome@openai-bundled".enabled;
+    };
+    expected = {
+      systemPackage = false;
+      homePackage = false;
+      profileExtension = false;
+      codexPlugin = true;
+    };
   };
 
   testDarwinRunsAutomaticStoreOptimisation = {
