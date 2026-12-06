@@ -57,9 +57,9 @@
     "dia": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-T94eCxxomksnBSZs9ZnOsdLj5cB39mtGPuj73Ti/Dqc=",
+        "narHash": "sha256-MDUAXzDQ9qWTdlpTilcZOs5HvRNzi9SjH0lDjILtZ90=",
         "type": "file",
-        "url": "https://releases.diabrowser.com/release/Dia-1.58.1-91403.dmg"
+        "url": "https://releases.diabrowser.com/release/Dia-1.60.1-92169.dmg"
       },
       "original": {
         "type": "file",
