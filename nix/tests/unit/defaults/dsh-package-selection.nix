@@ -1,40 +1,31 @@
-{
-  inputs,
-  homeConfigurations,
-}:
+{ homeConfigurations }:
 {
   testDshUsesNixpkgsAcrossLinuxHomes = {
-    expr =
-      map
-        (home: {
-          nixpkgsPackage = builtins.elem home.pkgs.deepseek-harness home.config.home.packages;
-          externalPackage =
-            builtins.elem inputs.llm-agents.packages.${home.pkgs.stdenv.hostPlatform.system}.dsh
-              home.config.home.packages;
-        })
-        [
-          homeConfigurations.linux
-          homeConfigurations.wsl
-          homeConfigurations.linuxArm
-        ];
+    expr = map (home: builtins.elem home.pkgs.deepseek-harness home.config.home.packages) [
+      homeConfigurations.linux
+      homeConfigurations.wsl
+      homeConfigurations.linuxArm
+    ];
     expected = [
-      {
-        nixpkgsPackage = true;
-        externalPackage = false;
-      }
-      {
-        nixpkgsPackage = true;
-        externalPackage = false;
-      }
-      {
-        nixpkgsPackage = true;
-        externalPackage = false;
-      }
+      true
+      true
+      true
     ];
   };
 
-  testDshRetainsExternalPackageOnDarwin = {
-    expr = builtins.elem inputs.llm-agents.packages.aarch64-darwin.dsh homeConfigurations.darwin.config.home.packages;
-    expected = true;
+  testDarwinInstallsDsh = {
+    expr =
+      let
+        home = homeConfigurations.darwin.config;
+        inherit (home.programs.deepseek-harness) package;
+      in
+      {
+        inherit (package) pname;
+        installed = builtins.elem package home.home.packages;
+      };
+    expected = {
+      pname = "dsh";
+      installed = true;
+    };
   };
 }

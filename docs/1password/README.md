@@ -5,9 +5,9 @@
 
 ## Nix の管理場所
 
-Unix の CLI とデスクトップアプリは `nix/modules/1password/` が管理する。Home Manager は CLI と、単体で動かす Linux 構成のデスクトップアプリを導入する。NixOS と WSL では `programs._1password-gui` がデスクトップアプリとブラウザー連携用ラッパーを導入する。macOS では nix-darwin の activation がデスクトップアプリを導入する。Windows の WinGet 標準の導入情報は `chezmoi/winget/packages.json` で直接管理する。
+Unix の CLI とデスクトップアプリは `nix/modules/1password/` が管理します。Home Manager は CLI と Linux のデスクトップアプリを導入します。NixOS と WSL は標準の `op` ラッパーを `nixos.nix` で有効にします。macOS では nix-darwin の activation がデスクトップアプリを導入します。Windows の導入情報は `chezmoi/winget/packages.json` で管理します。
 
-`ssh/default.nix` が公式 SSH agent socket の `IdentityAgent` と `SSH_AUTH_SOCK` を管理する。OS 別の署名・agent・WSL 連携は Git / SSH / 1Password の各 module が所有する。WSL の署名 wrapper の正本は `nix/modules/ssh/op-ssh-sign-wsl` に置く。
+`nix/modules/ssh/default.nix` が SSH agent の `IdentityAgent` と `SSH_AUTH_SOCK` を設定します。Git と SSH の各モジュールが OS ごとの署名と agent の連携を管理します。WSL の署名ラッパーは `nix/modules/ssh/op-ssh-sign-wsl` に置きます。
 
 `nix/modules/1password/default.nix` が account・secret 参照を、`nix/modules/ssh/default.nix` が `dotfiles.onePassword.ssh.publicKey` を定義する。各 module が対応する非秘密の既定値を管理する。WSL の `OP_ACCOUNT` も同じ account option を参照する。account と SSH 公開鍵は非秘密の値として Git / Nix store に含めてよい。
 

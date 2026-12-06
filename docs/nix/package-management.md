@@ -18,7 +18,7 @@ Darwin の標準依存まで利用するため、Linux 向けの `nixos-unstable
 Hermes は同梱 Python を使い、プロジェクト依存は `uv` で管理します。必要なプロジェクトでは uv を別途用意し、Python interpreter は直接 `home.packages` に追加しません。X API 同期の公開コマンドは `uv run --no-project --managed-python` を使い、Python の選択も uv に任せます。Nix 内部専用の Python 依存は各 module が管理します。
 
 Hermes は `task update` で GitHub の最新安定リリースに更新します。公式 flake の依存関係とリリースのコミットを `flake.lock` に記録し、インストール時はその版を使います。[Hermes Agent の最新リリース](https://github.com/NousResearch/hermes-agent/releases/latest)
-Hermes v0.23.6 の macOS ビルドには、CI で確認した pnpm 依存ハッシュを適用します。この補正は v0.23.6 のコミットに限ります。
+Hermes の macOS ビルドでは、pnpm のクローン可否の確認で残る空ディレクトリをアーカイブ前に除き、公式 flake の pnpm 依存ハッシュで検証します。[Hermes の修正 PR](https://github.com/NousResearch/hermes-agent/pull/150967)
 
 PowerShell は `nix/modules/shells/powershell/` が所有し、`programs.powershell.enable` はユーザー指定により全 OS 共通で既定有効です。Neovim の PowerShell Editor Services も同じ有効化に従います。CI 用シェルは独立して PowerShell の検査・整形依存を用意します。ローカルの treefmt / pre-commit は PowerShell を処理しません。
 
@@ -366,9 +366,9 @@ dsh は `nix/modules/ai_agents/deepseek-harness/` が全 OS で既定で有効�
 
 `nix/modules/ai_agents/chatgpt/` が ChatGPT アプリと同梱 Codex CLI の OS ごとの package 選択・導入・設定を管理します。WSL は Linux CLI のみを選び、GUI を導入しません。Windows の Store ID・導入情報は `chezmoi/winget/packages.json` が所有します。
 
-1Password は `nix/modules/1password/` が管理します。NixOS と WSL では標準の `programs._1password-gui` がデスクトップアプリとブラウザー連携用ラッパーを導入します。各 OS の導入方法は [1Password の運用手順](../1password/README.md) を参照してください。
+1Password は `nix/modules/1password/` が管理します。Home Manager は CLI と Linux のデスクトップアプリを導入し、macOS では nix-darwin がデスクトップアプリを導入します。SSH agent と Git 署名は Git と SSH の各モジュールが設定します。詳細は [1Password の運用手順](../1password/README.md) を参照してください。
 
-Git / ghq / gwq の導入・設定は `nix/modules/git/` にまとめます。`default.nix` は Home Manager 標準 `programs.git` の設定、`ghq/default.nix` は独自 option `programs.ghq.enable` / `programs.ghq.root` による導入と標準 `home.sessionVariables.GHQ_ROOT` への反映、既存の Git alias は Git 本体の module が管理します。ghq の保存先は全 OS 共通で `config.home.homeDirectory + "/ghq"` が既定値です。gwq は `programs.gwq.settings` で設定します。worktree の保存先は既定で `programs.ghq.root` と同じです。ユーザーパスは `config.home.homeDirectory` / `config.xdg.*` とアプリの option から生成し、ユーザー名やドライブ文字を固定しません。単純なパスの結合には Nix の `+` を使います。署名の OS 差分も Git / SSH / 1Password の各 module が管理します。反映は `./install.sh` を直接実行します。
+Git / ghq / gwq の導入・設定は `nix/modules/git/` にまとめます。`default.nix` は Home Manager 標準 `programs.git` の設定、`ghq/default.nix` は独自 option `programs.ghq.enable` / `programs.ghq.root` による導入と標準 `home.sessionVariables.GHQ_ROOT` への反映、既存の Git alias は Git 本体の module が管理します。ghq の保存先は全 OS 共通で `config.home.homeDirectory + "/ghq"` が既定値です。gwq は `programs.gwq.settings` で設定します。worktree の保存先は既定で `programs.ghq.root` と同じです。WSL ホストでは Windows と共用するため、ghq と gwq に同じ D ドライブのディレクトリを指定します。それ以外の既定パスは `config.home.homeDirectory` や `config.xdg.*` から生成します。単純なパスの結合には Nix の `+` を使います。署名の OS 差分も Git / SSH / 1Password の各 module が管理します。反映は `./install.sh` を直接実行します。
 
 lazygit は `nix/home/common.nix` の標準 `programs.lazygit.enable` で有効化し、Bash / Zsh の `lg` 連携は Home Manager の既定値を使います。Herdr は `nix/modules/terminals/herdr/` が設定を管理し、[公式の Nix flake](https://github.com/herdrdev/herdr/blob/master/flake.nix) の package を `programs.herdr.package` に指定します。設定は標準 `programs.herdr.settings` から生成します。`herdr` input は特定の tag を指定せず、upstream の既定ブランチを追います。`nix flake update` または `nix flake update herdr` で更新し、通常の OS / Home Manager 反映を行います。Windows 側には Herdr の installer や設定を配置しません。
 
