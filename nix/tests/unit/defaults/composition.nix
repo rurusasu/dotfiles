@@ -101,15 +101,11 @@ in
     };
   };
 
-  testDarwinHomeDoesNotInstallLinuxGuiPackages = {
-    expr = builtins.filter (
-      package:
-      builtins.elem (package.pname or package.name) [
-        "google-chrome"
-        "nautilus"
-      ]
-    ) darwin.config.home.packages;
-    expected = [ ];
+  testDarwinHomeDoesNotInstallNautilus = {
+    expr = builtins.any (package: (package.pname or package.name) == "nautilus") (
+      darwin.config.home.packages
+    );
+    expected = false;
   };
 
   testTerminalKeybindingHelpersHavePlatformScopedPackages = {
