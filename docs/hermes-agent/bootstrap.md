@@ -56,9 +56,10 @@ home. Windows X API tasks forward to the same native command in WSL.
 `hermes:xapi:auth` stops `mcp-xapi` before authentication;
 `hermes:xapi:sync-token` restarts it after successful token synchronization.
 
-Start Desktop with `hermes-desktop`; inspect the gateway with
-`hermes gateway status`. The official Darwin Nix output provides the launcher,
-not an `.app` bundle.
+Start Desktop with `hermes-desktop` and inspect the gateway with
+`hermes gateway status`. On macOS, Finder can also open
+`~/Applications/Hermes Agent.app`. See [Desktop](desktop.md) for package
+sources and update steps.
 
 See [1Password](onepassword.md), [Gmail MCP](gmail-mcp.md),
 [Browser MCP](browser-mcp.md) and [X API MCP](xapi-mcp.md) for integrations.

@@ -3,9 +3,9 @@
 ## Installation and launch
 
 `nix/modules/ai_agents/hermes/default.nix` imports the official Home Manager
-module and declares `services.hermes-agent` settings. The official module owns
-the Agent package, Desktop application, and native gateway service
-(systemd on Linux, launchd on macOS). Desktop is enabled on all supported OSes.
+module for `services.hermes-agent` settings and the native gateway service
+(systemd on Linux, launchd on macOS). The Hermes module selects how to install
+Desktop and Agent on each OS.
 Desktop uses the local gateway; Discord is explicitly disabled and no Discord
 credentials are fetched. Gateway profile multiplexing follows upstream's startup policy; Nix does not
 declare or rewrite that runtime setting.
@@ -17,10 +17,16 @@ Home Manager installation, the model picker may authenticate successfully but
 refuse to save the default model; update the Nix settings and apply them instead.
 An unset model can fail local-session policy validation as `storage_unavailable`.
 
-`flake.lock` selects the Hermes source revision. Agent and Desktop packages,
-version metadata, and install stamps follow the official module without local
-version or dependency-hash overrides. Update the source with
-`nix flake update hermes-agent`.
+On Linux and WSL, Home Manager installs Agent and Desktop from the official
+Hermes flake. `task update` updates that source pin in `flake.lock`. Windows
+uses the WSL installation.
+
+On Apple Silicon macOS, Nix installs the signed app from the official DMG.
+Finder opens `~/Applications/Hermes Agent.app`, a link to the Nix store
+bundle. The GUI, CLI, and launchd gateway all use that bundle's Agent and
+Python. To update macOS, change the versioned DMG URL and hash in
+`nix/modules/ai_agents/hermes/package-darwin.nix` and apply Nix. The selected
+Canary supports the session ledger used by the existing Hermes database.
 
 Apply the usual Nix/Home Manager configuration, then launch Desktop:
 
@@ -29,8 +35,7 @@ hermes-desktop
 hermes gateway status
 ```
 
-The official Darwin Nix output has no `.app` bundle; use `hermes-desktop`.
-Windows uses the NixOS/WSL installation. The external LCM plugin is supplied
+The external LCM plugin is supplied
 through `extraPlugins = [ inputs.hermes-lcm ]` because it is not bundled with Hermes.
 Update its source with `nix flake update hermes-lcm`.
 Hermes root settings convert the shared `programs.mcp.servers` definitions in

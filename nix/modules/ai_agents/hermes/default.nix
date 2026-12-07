@@ -7,10 +7,10 @@
   ...
 }:
 let
-  hermes = inputs.hermes-agent;
-  system = pkgs.stdenv.hostPlatform.system;
-  hermesPkgs = hermes.inputs.nixpkgs.legacyPackages.${system};
-
+  inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
+  hermesProgram = config.programs.hermes-agent;
+  hermesApp = hermesProgram.package.hermesApp or null;
+  hermesAppLink = "Applications/Hermes Agent.app";
   secretReferences = config.dotfiles.onePassword.secrets.references;
 in
 {
@@ -20,43 +20,30 @@ in
     {
       programs.hermes-agent = {
         enable = true;
-        desktop.enable = true;
+        desktop.enable = isLinux;
       };
       services.hermes-agent = {
         enable = true;
         gateway.enable = true;
       };
     }
-    (lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
-      services.hermes-agent.package = lib.mkDefault (
-        hermes.packages.${system}.default.override {
-          callPackage =
-            path: args:
-            hermesPkgs.callPackage path (
-              args
-              // lib.optionalAttrs (builtins.isPath path && toString path == "${hermes}/nix/lib.nix") {
-                fetchPnpmDeps =
-                  pnpmArgs:
-                  hermesPkgs.fetchPnpmDeps (
-                    pnpmArgs
-                    // {
-                      # pnpm's macOS clone probe leaves an empty directory in the store.
-                      preFixup =
-                        (pnpmArgs.preFixup or "")
-                        + "\n"
-                        + ''
-                          rmdir "$storePath/v11/links" 2>/dev/null || true
-                        '';
-                    }
-                  );
-              }
-            );
-        }
-      );
+    (lib.mkIf isDarwin {
+      services.hermes-agent = {
+        package = lib.mkDefault (import ./package-darwin.nix { inherit pkgs; });
+        settings.secrets.onepassword.binary_path = lib.getExe pkgs._1password-cli;
+      };
+    })
+    (lib.mkIf (isDarwin && hermesProgram.enable && hermesApp != null) {
+      # Resolve Finder, CLI, and launchd to the same pinned bundle.
+      home.file.${hermesAppLink}.source = hermesApp;
+      home.activation.registerHermesApplication = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+        run /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
+          -f ${lib.escapeShellArg "${config.home.homeDirectory}/${hermesAppLink}"}
+      '';
     })
     (lib.mkIf
       (
-        pkgs.stdenv.hostPlatform.isLinux
+        isLinux
         && config.submoduleSupport.enable
         && config.dotfiles.onePassword.enable
         && config.services.hermes-agent.enable

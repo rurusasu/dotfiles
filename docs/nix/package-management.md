@@ -17,8 +17,7 @@ Darwin の標準依存まで利用するため、Linux 向けの `nixos-unstable
 
 Hermes は同梱 Python を使い、プロジェクト依存は `uv` で管理します。必要なプロジェクトでは uv を別途用意し、Python interpreter は直接 `home.packages` に追加しません。X API 同期の公開コマンドは `uv run --no-project --managed-python` を使い、Python の選択も uv に任せます。Nix 内部専用の Python 依存は各 module が管理します。
 
-Hermes は `task update` で GitHub の最新安定リリースに更新します。公式 flake の依存関係とリリースのコミットを `flake.lock` に記録し、インストール時はその版を使います。[Hermes Agent の最新リリース](https://github.com/NousResearch/hermes-agent/releases/latest)
-Hermes の macOS ビルドでは、pnpm のクローン可否の確認で残る空ディレクトリをアーカイブ前に除き、公式 flake の pnpm 依存ハッシュで検証します。[Hermes の修正 PR](https://github.com/NousResearch/hermes-agent/pull/150967)
+Linux と WSL の Hermes は `task update` で公式 flake の安定版を更新し、`flake.lock` に記録します。macOS は公式 DMG をバージョン付き URL と SHA-256 で固定し、Desktop・CLI・ゲートウェイが同梱の Agent と Python を使います。[Hermes の導入と更新](../hermes-agent/desktop.md)
 
 PowerShell は `nix/modules/shells/powershell/` が所有し、`programs.powershell.enable` はユーザー指定により全 OS 共通で既定有効です。Neovim の PowerShell Editor Services も同じ有効化に従います。CI 用シェルは独立して PowerShell の検査・整形依存を用意します。ローカルの treefmt / pre-commit は PowerShell を処理しません。
 
@@ -46,7 +45,7 @@ Neovim はユーザー指定の Nixvim Home Manager module で設定します。
 | アプリ                                                        | 取得元と理由                                                                                                                                                                                  |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | dsh（macOS）                                                  | `llm-agents` の package。`pkgs.deepseek-harness` は Linux のみ対応するため。Linux では `pkgs.deepseek-harness` を使う。                                                                       |
-| Hermes Agent / Desktop                                        | 公式 `hermes-agent` flake の package と Home Manager module。対応する nixpkgs package がないため。                                                                                            |
+| Hermes Agent / Desktop                                        | Linux と WSL は公式 `hermes-agent` flake、macOS は公式の署名済み DMG。対応する nixpkgs package がないため。                                                                                   |
 | Strata Desktop / Control（Linux x86_64・Apple Silicon macOS） | 公式 `Niko1221/Strata` の Linux AppImage / macOS app archive と Control archive。同じアプリが nixpkgs にないため。`strata-release` input の release metadata と asset の SHA-256 を固定する。 |
 | Dia ブラウザー                                                | `dia` input の公式 DMG。`pkgs.dia` は図表エディターで、別のアプリ。                                                                                                                           |
 | Steam（macOS）                                                | `steam-darwin` input の公式 DMG。nixpkgs の Steam は Linux 用のため。                                                                                                                         |
