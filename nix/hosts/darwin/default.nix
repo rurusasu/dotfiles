@@ -14,6 +14,7 @@ in
 {
   imports = [
     ../../modules/1password/darwin.nix
+    ../../modules/browsers/chrome/darwin.nix
     ../../modules/fonts/darwin.nix
     ../../modules/google-drive
     ../../modules/ssh/darwin.nix

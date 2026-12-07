@@ -26,7 +26,7 @@ let
       args = [
         "--executable-path=${
           lib.getExe (
-            if config.programs.chromium.enable then
+            if config.programs.chromium.enable && config.programs.chromium.finalPackage != null then
               config.programs.chromium.finalPackage
             else
               pkgs.google-chrome

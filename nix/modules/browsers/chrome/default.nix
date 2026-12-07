@@ -10,7 +10,7 @@
     lib.mkEnableOption "Chrome locale and fcitx integration for WSL";
   config = lib.mkMerge [
     {
-      programs.chromium.enable = lib.mkIf pkgs.stdenv.hostPlatform.isLinux true;
+      programs.chromium.enable = true;
       programs.chromium.wslIntegration.enable = platform == "wsl";
     }
     (lib.mkIf config.programs.chromium.enable (
