@@ -77,7 +77,6 @@ in
         "llm-agents/bun2nix" = inputs.llm-agents.inputs.bun2nix;
         "llm-agents/flake-parts" = inputs.llm-agents.inputs.flake-parts;
         "llm-agents/systems" = inputs.llm-agents.inputs.systems;
-        "llm-agents/treefmt-nix" = inputs.llm-agents.inputs.treefmt-nix;
         "mcp-servers/nixpkgs" = inputs.mcp-servers.inputs.nixpkgs;
         "nixvim/flake-parts" = inputs.nixvim.inputs.flake-parts;
         "nixvim/systems" = inputs.nixvim.inputs.systems;
