@@ -2,6 +2,7 @@
   inputs,
   fixtures,
   files,
+  homeConfigurations,
   upstream,
 }:
 let
@@ -36,10 +37,6 @@ let
         # The upstream module closes over inputs.self for its package
         # default. Pin its supported package option here so evaluation uses
         # this local derivation without forcing the upstream Python package.
-        programs.hermes-agent = {
-          enable = true;
-          desktop.enable = true;
-        };
         services.hermes-agent = {
           enable = true;
           gateway.enable = true;
@@ -183,30 +180,28 @@ in
     expected = true;
   };
 
-  testHermesDesktopIsInstalledByHomeManagerAcrossPlatforms = {
-    expr =
-      map
-        (home: {
-          enabled = home.config.programs.hermes-agent.desktop.enable;
-          installed = builtins.any (
-            package: (package.pname or "") == "hermes-desktop"
-          ) home.config.home.packages;
-        })
-        [
-          linux
-          darwin
-        ];
-    expected = [
-      {
-        enabled = true;
-        installed = true;
-      }
-      {
-        enabled = true;
-        installed = true;
-      }
-    ];
-  };
+  testHermesUsesTheBundledAppOnDarwinAndTheOfficialFlakeOnLinux =
+    let
+      macHome = homeConfigurations.darwin.config;
+      linuxHome = homeConfigurations.linux.config;
+      macPackage = macHome.programs.hermes-agent.package;
+    in
+    {
+      expr = {
+        macApp = toString macHome.home.file."Applications/Hermes Agent.app".source == macPackage.hermesApp;
+        macGateway = builtins.head macHome.launchd.agents.hermes-agent.config.ProgramArguments;
+        linuxAgent = linuxHome.programs.hermes-agent.package.drvPath;
+        linuxDesktop = builtins.any (
+          package: (package.pname or "") == "hermes-desktop"
+        ) linuxHome.home.packages;
+      };
+      expected = {
+        macApp = true;
+        macGateway = "${macPackage}/bin/hermes";
+        linuxAgent = inputs.hermes-agent.packages.x86_64-linux.default.drvPath;
+        linuxDesktop = true;
+      };
+    };
 
   testDarwinHermesLaunchAgentTargetsGateway = {
     expr = builtins.elem "gateway" darwin.config.launchd.agents.hermes-agent.config.ProgramArguments;

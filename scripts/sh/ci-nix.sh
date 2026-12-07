@@ -243,6 +243,8 @@ verify)
     --test-requirement='=identifier "com.1password.1password" and anchor apple generic and certificate leaf[subject.OU] = "2BUA8C4S2C"' \
     /Applications/1Password.app
   /bin/zsh -lic 'hermes --version'
+  [[ -L "$HOME/Applications/Hermes Agent.app" ]]
+  /usr/bin/codesign --verify --deep --strict "$HOME/Applications/Hermes Agent.app"
   launchctl print "gui/$(id -u)/org.nix-community.home.hermes-agent" >"$CI_STATE/hermes-launchd.txt"
   grep -Eq 'state = running|pid = [0-9]+' "$CI_STATE/hermes-launchd.txt"
   wait_for_hermes
