@@ -8,7 +8,7 @@
 - `plugins/<name>.nix`: 各プラグインの導入・設定・キー・専用 callback。Tree-sitter の言語一覧は `plugins/treesitter.nix`
 - `lsp/default.nix`: サーバー別ファイルの読み込み、補完・LSP キーと保存時整形
 - 基本 option・leader・静的なキーは Nixvim の `opts` / `globals` / `keymaps`、対応プラグインの設定は `plugins.<name>.settings` で宣言する。Lua の生成は Nixvim に任せ、独自の中間ファイルは作らない。autocmd・ユーザーコマンドも `autoCmd` / `userCommands` に宣言する
-- `lsp/default.nix` が Neovim 標準の LSP 補完・キー・保存時整形を接続する。独自のサーバー選択は行わない
+- `lsp/default.nix` が Neovim 標準の LSP 補完・キー・保存時整形を接続する。Oxfmt が整形を提供するバッファーでは、標準の `vim.lsp.buf.format` の `name` で Oxfmt を指定する。
 
 - PowerShell 本体はユーザー指定により `shells/powershell/` が所有する。`lsp/powershell_es.nix` はその有効化と package を参照し、Editor Services の設定を所有する。
 

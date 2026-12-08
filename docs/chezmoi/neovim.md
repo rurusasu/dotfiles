@@ -41,7 +41,7 @@ Nix は継承先のクエリ（ecma、jsx、html_tags など）も閉包に含�
 
 ## LSP
 
-`plugins/lspconfig.nix` が nvim-lspconfig の `lsp/*.lua` を有効にします。各 `lsp/<server>.nix` が `lsp.servers.<name>` と実行依存を管理し、起動・補完・LSP キー登録は Nixvim に任せます。`cmd` / `root_dir` の独自定義やサーバー選択は行いません。`package = null` は各サーバーのファイルが通常のユーザー PATH に導入する package を使う指定です。
+`plugins/lspconfig.nix` が nvim-lspconfig の `lsp/*.lua` を有効にします。各 `lsp/<server>.nix` が `lsp.servers.<name>` と実行依存を管理し、起動・補完・LSP キー登録は Nixvim に任せます。サーバーの `cmd` と `root_dir` は上流の定義に従います。`package = null` は各サーバーのファイルが通常のユーザー PATH に導入する package を使う指定です。
 
 | 対象                   | サーバー／実行ファイル | 補足                                                         |
 | ---------------------- | ---------------------- | ------------------------------------------------------------ |
@@ -50,6 +50,7 @@ Nix は継承先のクエリ（ecma、jsx、html_tags など）も閉包に含�
 | Rust                   | rust-analyzer          | rustup・rustfmt と rust-analyzer を導入                      |
 | C#                     | csharp-ls              | Roslyn ベース。.NET SDK 10、保存時整形                       |
 | JS / TS                | tsc (TS7+)             | 上流の TS7 LSP 定義に固定                                    |
+| JS / TS などの整形     | oxfmt                  | 上流の定義で Oxfmt または Vite+ のプロジェクトを検出         |
 | JS / TS lint           | oxlint                 | 上流の project-local cmd、設定ファイル検出、Astro 対応を維持 |
 | YAML                   | yaml-language-server   | Nix                                                          |
 | TOML                   | taplo                  | Nix                                                          |
@@ -59,13 +60,13 @@ Nix は継承先のクエリ（ecma、jsx、html_tags など）も閉包に含�
 | Python lint/format     | ruff                   | hover は ty に任せる                                         |
 | Python type/completion | ty                     | ty.toml / pyproject.toml などを root とする                  |
 
-TypeScript は `tsc` のみを有効化します。独自のプロジェクト別選択、旧サーバーへのフォールバック、互換用の設定は持ちません。サーバーの root 判定・起動引数は nvim-lspconfig の上流定義に従います。
+TypeScript の型解析と補完は `tsc` が担当します。サーバーの root 判定と起動引数は nvim-lspconfig の上流定義に従います。
 
 ### TS7 終了時の未解決警告
 
 2026-09-06 の tsc 7.0.2 / Neovim 0.12.5 では、正常な shutdown 要求後にも `context canceled` と exit code 1 を観測しました。dotfiles をロードせず、上流 tsc 設定だけを有効化した隔離プローブでも再現しています。接続・補完は成功していますが、終了コードまで正常とはしていません。通知を隠す workaround は追加しません。[Microsoft の過去の類似ログ](https://github.com/microsoft/typescript-go/issues/3026) は参考であり、同一原因や現在の修正予定を証明するものではありません。
 
-拡張子などから判定した filetype に応じて、設定済み・実行可能な LSP を自動起動します。保存前と手動 `Space f` の整形には、Neovim 標準の `vim.lsp.buf.format` を使います。独自のサーバー選択や優先順位は指定しません。Nix の nixfmt など、必要な外部コマンドは対応するサーバーのファイルが導入します。
+拡張子などから判定した filetype に応じて、設定済み・実行可能な LSP を自動起動します。保存前と手動 `Space f` の整形には、Neovim 標準の `vim.lsp.buf.format` を使います。Oxfmt が整形を提供するバッファーでは `name` オプションで Oxfmt を指定します。Nix の nixfmt など、必要な外部コマンドは対応するサーバーのファイルが導入します。
 
 各サーバーの解析・整形動作は上流の設定に従います。dotfiles 側で Clippy の実行条件を追加したり、保存時にテストを起動したりはしません。
 

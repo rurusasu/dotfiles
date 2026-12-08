@@ -1,3 +1,16 @@
+let
+  formatBuffer = ''
+    function(event)
+      local bufnr = event and event.buf or 0
+      local oxfmt = vim.lsp.get_clients({
+        bufnr = bufnr,
+        name = "oxfmt",
+        method = "textDocument/formatting",
+      })[1]
+      vim.lsp.buf.format({ bufnr = bufnr, name = oxfmt and oxfmt.name, timeout_ms = 10000 })
+    end
+  '';
+in
 {
   imports = [
     ./bashls.nix
@@ -6,6 +19,7 @@
     ./lua_ls.nix
     ./marksman.nix
     ./nixd.nix
+    ./oxfmt.nix
     ./oxlint.nix
     ./powershell_es.nix
     ./ruff.nix
@@ -40,7 +54,7 @@
           }
           {
             key = "<leader>f";
-            lspBufAction = "format";
+            action.__raw = formatBuffer;
             options.desc = "Format";
           }
         ];
@@ -50,7 +64,7 @@
         {
           event = "BufWritePre";
           group = "DotfilesLsp";
-          command = "lua vim.lsp.buf.format({ timeout_ms = 10000 })";
+          callback.__raw = formatBuffer;
         }
       ];
     };
