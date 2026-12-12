@@ -26,7 +26,9 @@ Describe 'Windows SSH agent ownership' {
         $global:DotfilesTestSshAgent.Status | Should -Be 'Stopped'
         $global:DotfilesTestSshAgent.StartType | Should -Be 'Disabled'
         & $script:adapter
-        Should -Invoke Start-Process -Times 1 -ParameterFilter { $Verb -eq 'RunAs' }
+        Should -Invoke Start-Process -Times 1 -ParameterFilter {
+            $Verb -eq 'RunAs' -and [IO.Path]::GetFileName($FilePath) -eq 'powershell.exe'
+        }
     }
 
     It 'propagates refused elevation' {

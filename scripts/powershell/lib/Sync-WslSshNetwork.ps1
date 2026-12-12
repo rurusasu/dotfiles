@@ -24,6 +24,15 @@ function Set-WslSshNetwork {
         -RemoteAddress LocalSubnet -Profile Any | Out-Null
 }
 
+function Test-WindowsAdministrator {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    try {
+        $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+        return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    }
+    finally { $identity.Dispose() }
+}
+
 function Sync-WslSshNetwork {
     [CmdletBinding()]
     param([ValidateNotNullOrEmpty()][string]$DistroName = 'NixOS')
@@ -54,23 +63,37 @@ function Sync-WslSshNetwork {
     }
     $ipHelperRunning = (Get-Service -Name iphlpsvc -ErrorAction Stop).Status -eq 'Running'
     if ($forward -ne "$address/22" -or -not $matchesRule -or -not $ipHelperRunning) {
-        $external = (Join-Path $PSScriptRoot 'Invoke-ExternalCommand.ps1').Replace("'", "''")
-        $network = $PSCommandPath.Replace("'", "''")
-        $command = ". '$external'; . '$network'; Set-WslSshNetwork -Address '$address'"
-        $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes(
-                "`$ErrorActionPreference = 'Stop'; try { $command } catch { Write-Error `$_; exit 1 }"
-            ))
-        Write-Host 'Applying WSL SSH forwarding; approve the Windows UAC prompt.'
-        $process = Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList @(
-            '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $encoded
-        ) -Verb RunAs -WindowStyle Hidden -PassThru
-        try {
-            if (-not $process.WaitForExit(120000)) {
-                throw 'Timed out configuring WSL SSH; the elevated operation may still be running.'
-            }
-            if ($process.ExitCode -ne 0) { throw "WSL SSH setup failed (exit=$($process.ExitCode))." }
+        if (Test-WindowsAdministrator) {
+            Set-WslSshNetwork -Address $address
         }
-        finally { $process.Dispose() }
+        else {
+            $external = (Join-Path $PSScriptRoot 'Invoke-ExternalCommand.ps1').Replace("'", "''")
+            $network = $PSCommandPath.Replace("'", "''")
+            $command = ". '$external'; . '$network'; Set-WslSshNetwork -Address '$address'"
+            $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes(
+                    "`$ErrorActionPreference = 'Stop'; try { $command } catch { Write-Error `$_; exit 1 }"
+                ))
+            Write-Host 'Applying WSL SSH forwarding; approve the Windows UAC prompt.'
+            $systemDirectory = if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { 'Sysnative' } else { 'System32' }
+            $windowsPowerShell = [IO.Path]::Combine([Environment]::GetFolderPath('Windows'), $systemDirectory, 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+            try {
+                $process = Start-Process -FilePath $windowsPowerShell -ArgumentList @(
+                    '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $encoded
+                ) -Verb RunAs -WindowStyle Hidden -PassThru -ErrorAction Stop
+            }
+            catch {
+                $message = 'Could not start elevated WSL SSH setup. Open Windows PowerShell as administrator with the same account and run this command from the dotfiles repository.'
+                $retry = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\powershell\install.ps1 -Phase WslSsh'
+                throw [InvalidOperationException]::new("$message`n$retry`n$($_.Exception.Message)", $_.Exception)
+            }
+            try {
+                if (-not $process.WaitForExit(120000)) {
+                    throw 'Timed out configuring WSL SSH; the elevated operation may still be running.'
+                }
+                if ($process.ExitCode -ne 0) { throw "WSL SSH setup failed (exit=$($process.ExitCode))." }
+            }
+            finally { $process.Dispose() }
+        }
     }
     Write-Host 'WSL SSH: Windows TCP 2222 -> WSL TCP 22; LocalSubnet only on every network profile.'
 }
