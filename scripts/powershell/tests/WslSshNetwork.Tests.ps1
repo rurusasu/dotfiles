@@ -15,6 +15,7 @@
 
 Describe 'WSL SSH network configuration' {
     BeforeEach {
+        Mock Test-WindowsAdministrator { $false }
         Mock Invoke-Wsl { $global:LASTEXITCODE = 0; '2: eth0 inet 172.23.206.4/20 scope global eth0' }
         Mock Invoke-NativeCommand { $global:LASTEXITCODE = 0 }
         Mock Start-Service { }
@@ -51,8 +52,20 @@ Describe 'WSL SSH network configuration' {
         Sync-WslSshNetwork -DistroName WorkNix
         Should -Invoke Invoke-Wsl -Times 1 -ParameterFilter { $Arguments -contains 'WorkNix' }
         Should -Invoke Start-Process -Times 1 -ParameterFilter {
-            $Verb -eq 'RunAs' -and $ArgumentList -contains '-EncodedCommand'
+            $Verb -eq 'RunAs' -and [IO.Path]::GetFileName($FilePath) -eq 'powershell.exe' -and
+            $ArgumentList -contains '-EncodedCommand'
         }
+    }
+
+    It 'applies forwarding without a second elevation from an administrator shell' {
+        Mock Test-WindowsAdministrator { $true }
+        Mock Get-ItemPropertyValue { $null }
+        Mock Set-WslSshNetwork { }
+
+        Sync-WslSshNetwork
+
+        Should -Invoke Set-WslSshNetwork -Times 1 -ParameterFilter { [string]$Address -eq '172.23.206.4' }
+        Should -Invoke Start-Process -Times 0
     }
 
     It 'applies only the SSH port and a LocalSubnet firewall rule across network profiles' {
