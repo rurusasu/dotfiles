@@ -15,7 +15,9 @@ catch { Write-Error $_; exit 1 }
 '@
 $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
 Write-Host 'Disabling the Windows OpenSSH agent for 1Password; approve the UAC prompt.'
-$process = Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList @(
+$systemDirectory = if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { 'Sysnative' } else { 'System32' }
+$windowsPowerShell = [IO.Path]::Combine([Environment]::GetFolderPath('Windows'), $systemDirectory, 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+$process = Start-Process -FilePath $windowsPowerShell -ArgumentList @(
     '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $encoded
 ) -Verb RunAs -PassThru
 try {
