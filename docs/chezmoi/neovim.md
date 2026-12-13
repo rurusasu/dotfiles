@@ -50,6 +50,7 @@ Nix は継承先のクエリ（ecma、jsx、html_tags など）も閉包に含�
 | Rust                   | rust-analyzer          | rustup・rustfmt と rust-analyzer を導入                      |
 | C#                     | csharp-ls              | Roslyn ベース。.NET SDK 10、保存時整形                       |
 | JS / TS                | tsc (TS7+)             | 上流の TS7 LSP 定義に固定                                    |
+| JS / TS などの整形     | oxfmt                  | 上流の定義で Oxfmt または Vite+ のプロジェクトを検出         |
 | JS / TS lint           | oxlint                 | 上流の project-local cmd、設定ファイル検出、Astro 対応を維持 |
 | YAML                   | yaml-language-server   | Nix                                                          |
 | TOML                   | taplo                  | Nix                                                          |
@@ -59,7 +60,7 @@ Nix は継承先のクエリ（ecma、jsx、html_tags など）も閉包に含�
 | Python lint/format     | ruff                   | hover は ty に任せる                                         |
 | Python type/completion | ty                     | ty.toml / pyproject.toml などを root とする                  |
 
-TypeScript は `tsc` のみを有効化します。独自のプロジェクト別選択、旧サーバーへのフォールバック、互換用の設定は持ちません。サーバーの root 判定・起動引数は nvim-lspconfig の上流定義に従います。
+TypeScript の型解析と補完は `tsc` が担当します。サーバーの root 判定と起動引数は nvim-lspconfig の上流定義に従います。
 
 ### TS7 終了時の未解決警告
 

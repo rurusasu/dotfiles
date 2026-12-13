@@ -6,6 +6,7 @@
     ./lua_ls.nix
     ./marksman.nix
     ./nixd.nix
+    ./oxfmt.nix
     ./oxlint.nix
     ./powershell_es.nix
     ./ruff.nix
