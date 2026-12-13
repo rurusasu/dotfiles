@@ -1,0 +1,5 @@
+# GitHub-hosted runner label not yet recognized by actionlint v1.7.12.
+# Remove when the pinned actionlint recognizes ubuntu-26.04 natively.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
