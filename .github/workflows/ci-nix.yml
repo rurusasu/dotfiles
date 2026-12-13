@@ -17,7 +17,7 @@ env:
 jobs:
   changes:
     name: Changes
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: Checkout repository
@@ -46,7 +46,7 @@ jobs:
   lint:
     name: Lint
     needs: changes
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     defaults:
       run:
         shell: bash
@@ -69,7 +69,7 @@ jobs:
       - changes
       - lint
     if: ${{ needs.changes.outputs.nix == 'true' || needs.changes.outputs.chezmoi == 'true' || needs.changes.outputs.other == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     defaults:
       run:
         shell: bash
@@ -92,7 +92,7 @@ jobs:
       - changes
       - lint
     if: ${{ needs.changes.outputs.nix == 'true' || needs.changes.outputs.chezmoi == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     defaults:
       run:
         shell: bash
@@ -155,7 +155,7 @@ jobs:
       - changes
       - lint
     if: ${{ needs.changes.outputs.windows == 'true' || needs.changes.outputs.wsl == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     defaults:
       run:
         shell: bash
@@ -348,7 +348,7 @@ jobs:
     name: Linux E2E
     needs: linux-build
     if: ${{ needs.linux-build.outputs.linux-artifact-id != '' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     defaults:
       run:
         shell: bash
@@ -611,7 +611,7 @@ jobs:
       - linux
       - darwin
       - windows-installer
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     env:
       CHANGES_RESULT: ${{ needs.changes.result }}

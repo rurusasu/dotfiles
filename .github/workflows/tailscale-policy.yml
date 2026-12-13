@@ -22,7 +22,7 @@ jobs:
     name: Validate and apply the policy
     if: github.ref == 'refs/heads/main'
     environment: tailscale-policy
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -83,7 +83,7 @@ jobs:
     name: Save the applied policy once
     needs: apply
     environment: tailscale-policy
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
