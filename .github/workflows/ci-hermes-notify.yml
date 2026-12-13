@@ -1,0 +1,98 @@
+name: Notify WSL Hermes of CI completion
+on:
+  workflow_run:
+    workflows: [Chezmoi CI]
+    types: [completed]
+permissions: {}
+
+jobs:
+  notify:
+    if: >-
+      vars.HERMES_CI_NOTIFY_ENABLED == 'true' &&
+      github.repository == 'rurusasu/dotfiles' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: hermes-ci-notify
+    permissions:
+      id-token: write
+    steps:
+      - name: Join the private network as the notification job
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
+        with:
+          oauth-client-id: ${{ vars.HERMES_CI_TS_CLIENT_ID }}
+          audience: ${{ vars.HERMES_CI_TS_AUDIENCE }}
+          tags: tag:hermes-ci-notifier
+      - name: Deliver signed CI metadata
+        env:
+          ENDPOINT: ${{ vars.HERMES_CI_WEBHOOK_URL }}
+          SIGNING_KEY: ${{ secrets.HERMES_CI_WEBHOOK_SECRET }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import hmac
+          import json
+          import os
+          import re
+          import subprocess
+
+          endpoint = os.environ["ENDPOINT"]
+          if not re.fullmatch(r"https://[a-z0-9][a-z0-9.-]*\.ts\.net/webhooks/ci-notify", endpoint):
+              raise SystemExit("Expected the private HTTPS endpoint for ci-notify.")
+          secret = os.environ["SIGNING_KEY"].encode()
+          if len(secret) < 32:
+              raise SystemExit("The dedicated signing secret must contain at least 32 bytes.")
+
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as source:
+              event = json.load(source)
+          run = event["workflow_run"]
+          repository = event["repository"]["full_name"]
+          run_id, attempt, sha = run["id"], run["run_attempt"], run["head_sha"]
+          if (
+              event["action"] != "completed"
+              or repository != "rurusasu/dotfiles"
+              or run["head_repository"]["full_name"] != repository
+              or run["event"] != "push"
+              or run["head_branch"] != "main"
+              or run["conclusion"] not in {"success", "failure"}
+              or type(run_id) is not int or run_id < 1
+              or type(attempt) is not int or attempt < 1
+              or not re.fullmatch(r"[a-f0-9]{40}", sha)
+          ):
+              raise SystemExit("CI event did not match the trusted input contract.")
+
+          body = json.dumps({
+              "action": "completed", "repository": {"full_name": repository},
+              "workflow_run": {
+                  "id": run_id, "run_attempt": attempt, "head_sha": sha,
+                  "conclusion": run["conclusion"],
+              },
+          }, separators=(",", ":")).encode()
+          signature = "sha256=" + hmac.new(secret, body, hashlib.sha256).hexdigest()
+          response = subprocess.check_output([
+              "curl", "--disable", "--silent", "--show-error", "--proto", "=https",
+              "--connect-timeout", "5", "--max-time", "15",
+              "--max-filesize", "65536", "--write-out", "\n%{http_code}",
+              "--header", "Content-Type: application/json",
+              "--header", "X-GitHub-Event: workflow_run",
+              "--header", f"X-GitHub-Delivery: gha-{run_id}-{attempt}",
+              "--header", f"X-Hub-Signature-256: {signature}",
+              "--data-binary", "@-", endpoint,
+          ], input=body).decode()
+          receipt, _, status = response.rpartition("\n")
+          # Hermes can return 200 for ignored events: verify its response too.
+          if status not in {"200", "202"}:
+              raise SystemExit(f"Hermes did not accept the notification (HTTP {status}).")
+          data = json.loads(receipt)
+          if (
+              data.get("delivery_id") != f"gha-{run_id}-{attempt}"
+              or data.get("status") not in {"accepted", "delivered", "duplicate"}
+              or (data.get("status") != "duplicate" and data.get("route") != "ci-notify")
+          ):
+              raise SystemExit("Hermes did not acknowledge this delivery.")
+          print("Hermes acknowledged the expected delivery.")
+          PY
