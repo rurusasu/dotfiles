@@ -1,0 +1,55 @@
+# WSL CI notifications
+
+The receiver module is opt-in and separate from the usual Hermes profile.
+It accepts signed CI metadata through Tailscale Serve, never Funnel. Both
+the webhook and the native 15-minute catch-up job run the same local receipt
+sweep. The SQLite key includes the repository, run ID and attempt. No model
+or repository write is used by this profile.
+
+## Rollout checks
+
+1. Confirm the Tailscale rules allow only the existing notifier tag to access
+   the intended WSL HTTPS port and that no other Serve or Funnel route is active.
+2. Provision the matching signing key as a root-readable runtime file (not in
+   the Nix store) and GitHub Environment secret. Store the endpoint as an
+   Environment secret. Leave the GitHub sender disabled until the receiver is
+   healthy, and verify the selected host's normal startup configuration is kept.
+3. Enable the Nix option only on the target WSL instance. Check that an accepted
+   webhook runs the native cron job, a rejected signature does not, and that a
+   result reclaimed from GitHub history is not recorded again by the webhook.
+4. Verify a Windows-side launch and lifetime mechanism separately. A Linux
+   systemd service alone does not keep WSL alive. Test after the last terminal
+   closes, and after a real Windows startup before opening a WSL terminal.
+   A task using an interactive logon only provides coverage after sign-in.
+5. Enable the sender only after the applicable startup and idle checks pass.
+   Roll back by disabling it first, then stopping the Serve and receiver
+   services. Retain the receipt database when rolling back.
+
+Use a separate, isolated workspace for any future repair experiment.
+This module must not run instructions or commands from CI output, apply an
+agent patch, publish a PR, or merge.
+
+## Move from a temporary receiver
+
+If the host already has standalone copies of these two systemd units, do not
+start a second receiver or have two owners of the Tailscale Serve route.
+
+1. Evaluate and build the target NixOS configuration with
+   `dotfiles.hermesCiNotify.enable = true;` before changing the running host.
+   Leave the module off on other hosts. Confirm the root-owned webhook signing
+   key stays outside the store, and do not rotate it during this cutover.
+2. Pause the GitHub sender and stop the two temporary units. Check that their
+   foreground Serve route has gone away. Retain both the signing key and the
+   systemd state directory, including the receipt database. Remove only the
+   temporary unit links once their source and rollback path have been checked.
+3. Activate the declarative receiver through the host's usual NixOS rollout.
+   Confirm both unit fragment paths now belong to the NixOS generation and
+   that the HTTPS route is tailnet-only. Re-enable the sender after the
+   receiver is ready; verify an actual delivery and check for missing receipts.
+4. Retain the previous NixOS generation and restore it if the cutover fails.
+   If it does not contain the receiver, restore the previous temporary unit
+   links before re-enabling the sender. Do not reset the receipt database.
+
+The Windows launch task is separate from these two Linux units. An interactive
+logon trigger does not receive notifications while Windows is powered off or
+before its owner signs in. Offline recovery uses the CI history sweep instead.
