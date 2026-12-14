@@ -65,7 +65,7 @@ jobs:
               },
           }, separators=(",", ":")).encode()
           signature = "sha256=" + hmac.new(secret, body, hashlib.sha256).hexdigest()
-          response = subprocess.check_output([
+          result = subprocess.run([
               "curl", "--disable", "--silent", "--show-error", "--proto", "=https",
               "--connect-timeout", "5", "--max-time", "15",
               "--max-filesize", "65536", "--write-out", "\n%{http_code}",
@@ -74,7 +74,11 @@ jobs:
               "--header", f"X-GitHub-Delivery: {delivery_id}",
               "--header", f"X-Hub-Signature-256: {signature}",
               "--data-binary", "@-", endpoint,
-          ], input=body).decode()
+          ], input=body, capture_output=True)
+          if result.returncode:
+              # A subprocess exception or curl stderr can expose the private URL or HMAC header.
+              raise SystemExit(f"Hermes HTTPS transport failed (curl exit {result.returncode}).")
+          response = result.stdout.decode("utf-8", errors="replace")
           receipt, _, status = response.rpartition("\n")
           # Hermes can return 200 for ignored events: verify its response too.
           if status not in {"200", "202"}:
