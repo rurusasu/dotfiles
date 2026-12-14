@@ -28,7 +28,7 @@ jobs:
           tags: tag:hermes-ci-notifier
       - name: Deliver signed CI metadata
         env:
-          ENDPOINT: ${{ vars.HERMES_CI_WEBHOOK_URL }}
+          ENDPOINT: ${{ secrets.HERMES_CI_WEBHOOK_URL }}
           SIGNING_KEY: ${{ secrets.HERMES_CI_WEBHOOK_SECRET }}
         run: |
           set -euo pipefail
