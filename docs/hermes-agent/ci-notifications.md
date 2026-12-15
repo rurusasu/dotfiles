@@ -6,6 +6,12 @@ the webhook and the native 15-minute catch-up job run the same local receipt
 sweep. The SQLite key includes the repository, run ID and attempt. No model
 or repository write is used by this profile.
 
+On recovery, the sweep checks earlier attempts when the latest run was
+rerun before WSL came back. It records each unseen completed success or
+failure within the existing recovery window, rather than only the final
+outcome. It stops at a previously recorded attempt or the recovery baseline.
+It does not backfill attempts preceding an already recorded result.
+
 ## Rollout checks
 
 1. Confirm the Tailscale rules allow only the existing notifier tag to access
