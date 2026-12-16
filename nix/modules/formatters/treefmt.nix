@@ -35,6 +35,8 @@
     # The formatter is enabled by the CI shell; the local formatter leaves it off.
     powershell.package = pkgs.writeShellScriptBin "pwsh" ''
       export DOTFILES_PSSA_MODULE="${pkgs.vscode-extensions.ms-vscode.powershell}/share/vscode/extensions/ms-vscode.PowerShell/modules/PSScriptAnalyzer"
+      # treefmt closes stdin, but PowerShell's .NET runtime requires a valid descriptor.
+      [[ -e /dev/fd/0 ]] || exec </dev/null
       exec ${pkgs.powershell}/bin/pwsh "$@"
     '';
 
