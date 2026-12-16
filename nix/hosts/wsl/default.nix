@@ -14,6 +14,7 @@ in
   imports = [
     ../linux
     ../../modules/ai_agents/chatgpt/nixos.nix
+    ../../modules/ai_agents/hermes/ci-notify-nixos.nix
     ../../modules/ssh/nixos.nix
     ../../modules/tailscale/nixos.nix
     inputs.nixos-wsl.nixosModules.wsl
