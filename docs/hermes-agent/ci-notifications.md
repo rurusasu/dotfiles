@@ -83,3 +83,29 @@ A failed or ambiguous case is left for manual review.
 The worker uses the WSL user's existing GitHub CLI authentication. It does not copy tokens
 from Hermes or give authentication to the notification gateway. Stop the repair path and
 timer to pause publication; receipt delivery does not need to stop.
+
+## Regular Hermes Desktop routine (opt-in)
+
+The regular profile can diagnose current same-repository PR failures separately from the
+notification receiver. Use the existing `dotfiles-ci-merge-review` routine so that its
+Webhook bridge and 15-minute catch-up cron wake the same job. Do not add a second agent.
+The input script only queries GitHub metadata and excludes stale SHAs, superseded runs,
+forks, drafts, successful runs and cancellations. It does not read logs or write to GitHub.
+
+To stage this change on the target WSL machine after review, install
+`ci-pr-candidates.sh` from this module as `~/.hermes/scripts/ci-pr-candidates.sh` (0700).
+Confirm the script works with the normal user’s existing GitHub CLI login. Update the
+existing routine by its ID from this module's directory:
+
+```bash
+hermes cron edit <job-id> --script ci-pr-candidates.sh \
+  --agent --catch-up on --continuity --prompt "$(cat ci-pr-routine.md)"
+```
+
+Keep delivery local and the existing schedule. Verify a naturally completed same-repository
+PR wakes it once, and compare the result with a cron catch-up without replaying a write.
+
+The routine proposes patches for ordinary CI errors and flags ambiguous cases. It does
+not autonomously publish arbitrary patches. Auto-merge is GitHub-native, requires separate
+PR authorization, and remains subject to that PR's own required checks and reviews.
+Neither installation nor enabling GitHub auto-merge authorizes a particular merge.
