@@ -63,6 +63,11 @@ before its owner signs in. Offline recovery uses the CI history sweep instead.
 ## Optional formatting repair
 
 The sender and receipt sweep cover trusted main-branch pushes for Chezmoi CI and Bootstrap CI.
+They also record failed Chezmoi CI, Bootstrap CI and CodeQL results from same-repository
+pull requests targeting main. Successful PR runs, forks, unrelated branches and canceled
+runs are excluded. No filter is applied to the kind of failed job. Successful PR completions send only a wake-up signal for merge review; they are not persisted as PR failure receipts.
+The receiver records only GitHub-verified metadata; it does not check out PR code or
+pass logs to the repair worker. The existing format repair still requires a trusted main push.
 When `dotfiles.hermesCiNotify.formatRepair.enable` is enabled on WSL, a receipt wakes a
 separate non-root service. Its timer catches up after startup or a dropped delivery.
 The notification gateway still has no GitHub write credential, and the repair service
@@ -78,3 +83,40 @@ A failed or ambiguous case is left for manual review.
 The worker uses the WSL user's existing GitHub CLI authentication. It does not copy tokens
 from Hermes or give authentication to the notification gateway. Stop the repair path and
 timer to pause publication; receipt delivery does not need to stop.
+
+## Regular Hermes Desktop routine (opt-in)
+
+The regular profile can diagnose current same-repository PR failures separately from the
+notification receiver. Use the existing `dotfiles-ci-merge-review` routine so that its
+Webhook bridge and 15-minute catch-up cron wake the same job. Do not add a second agent.
+The input script only queries GitHub metadata and excludes stale SHAs, superseded runs,
+forks, drafts, successful runs and cancellations. It does not read logs or write to GitHub.
+
+To stage this change on the target WSL machine after review, install
+`ci-pr-candidates.sh` from this module as `~/.hermes/scripts/ci-pr-candidates.sh` (0700).
+Confirm the script works with the normal user’s existing GitHub CLI login. Update the
+existing routine by its ID from this module's directory:
+
+```bash
+hermes cron edit <job-id> --script ci-pr-candidates.sh \
+  --agent --catch-up on --continuity --prompt "$(cat ci-pr-routine.md)"
+```
+
+Keep delivery local and the existing schedule. Verify a naturally completed same-repository
+PR wakes it once, and compare the result with a cron catch-up without replaying a write.
+
+The routine proposes patches for ordinary CI errors and flags ambiguous cases. To enable
+automatic publication, install `ci-pr-publish.py` and its existing `ci-format-repair.py`
+helper next to the routine script, confirm its Python, nixfmt and Lix are available to the
+Gateway, and create `dotfiles-ci-publish.enabled` there. This enables normal replacement
+PRs only when a single file's repair is independently verified by the formatter and the
+parsed Nix expression is unchanged. Other failures remain eligible for diagnosis, but
+not unattended publication. The original PR is never updated or closed automatically.
+Remove the marker to pause publications. Auto-merge has its own opt-in: install `ci-pr-merge.sh` next to the routine script
+and create `dotfiles-ci-merge.enabled` there. This authorizes only the generated repair
+PRs, not their original PRs or arbitrary open PRs. Any ordinary merge using GitHub's
+rules is unchanged. The auto-merge step requires an approved, unchanged repair head,
+a still-open original PR at the exact parent commit, and terminal successful required
+checks on the repair PR itself. It asks GitHub to merge the exact reviewed SHA with the
+standard protected merge method. It does not bypass checks, change repository rules, or
+delete branches. Remove the marker to stop automatic merges.
