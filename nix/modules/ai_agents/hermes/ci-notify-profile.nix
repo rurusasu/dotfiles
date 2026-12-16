@@ -27,6 +27,9 @@
             "in" = [
               "success"
               "failure"
+              "timed_out"
+              "startup_failure"
+              "action_required"
             ];
           }
         ];

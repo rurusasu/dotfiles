@@ -11,6 +11,9 @@ import urllib.request
 
 REPO = "rurusasu/dotfiles"
 WORKFLOWS = (278219157, 278208661)  # Chezmoi CI, Bootstrap CI
+PR_WORKFLOWS = (*WORKFLOWS, 278221091)  # Also CodeQL
+REPO_ID = 1092253666
+FAILURES = {"failure", "timed_out", "startup_failure", "action_required"}
 API = f"https://api.github.com/repos/{REPO}/actions"
 RETENTION = dt.timedelta(days=31)  # Includes GitHub's 30-day rerun window.
 UTC = dt.timezone.utc
@@ -37,12 +40,15 @@ def github_attempt(run_id, attempt):
 
 
 def github_runs(since):
-    for workflow in WORKFLOWS:
+    queries = [(f"workflows/{workflow}/runs", {"branch": "main", "event": "push"})
+               for workflow in WORKFLOWS]
+    queries.append(("runs", {"event": "pull_request"}))
+    for endpoint, filters in queries:
         for page in range(1, 11):
             query = urllib.parse.urlencode(
-                dict(branch="main", event="push", created=f">={since.date()}", per_page=100, page=page)
+                dict(filters, created=f">={since.date()}", per_page=100, page=page)
             )
-            report = github_get(f"workflows/{workflow}/runs?{query}")
+            report = github_get(f"{endpoint}?{query}")
             if report["total_count"] > 1000:
                 raise RuntimeError("GitHub's workflow run search limit was exceeded")
             rows = report["workflow_runs"]
@@ -53,15 +59,32 @@ def github_runs(since):
             raise RuntimeError("GitHub's workflow run pagination did not complete")
 
 
+def pr_number(row):
+    # Both sides must belong to this repository. GitHub provides the association
+    # independently of the signed wake-up notification and PR-supplied files.
+    for pr in row.get("pull_requests") or ():
+        base, head = pr["base"], pr["head"]
+        n = pr["number"]
+        if (type(n) is int and n > 0 and base["ref"] == "main"
+                and base["repo"]["id"] == REPO_ID and head["repo"]["id"] == REPO_ID
+                and head["ref"] == row["head_branch"]):
+            return n
+    return None
+
+
 def trusted(row):
     rid, nth = row["id"], row["run_attempt"]
-    return (
+    if not (
         type(rid) is int and type(nth) is int and min(rid, nth) > 0
-        and row["workflow_id"] in WORKFLOWS
-        and row["event"] == "push" and row["head_branch"] == "main"
         and (row.get("head_repository") or {}).get("full_name") == REPO
         and re.fullmatch(r"[0-9a-f]{40}", row["head_sha"])
-    )
+    ):
+        return False
+    if row["event"] == "push":
+        return row["workflow_id"] in WORKFLOWS and row["head_branch"] == "main"
+    return (row["event"] == "pull_request" and row["workflow_id"] in PR_WORKFLOWS
+            and pr_number(row) is not None)
+
 
 
 def sweep(path, now, get_runs=github_runs, get_attempt=github_attempt):
@@ -95,13 +118,14 @@ def sweep(path, now, get_runs=github_runs, get_attempt=github_attempt):
                 if (rid, nth) in seen:
                     break
                 row = newest if nth == current else get_attempt(rid, nth)
-                if not trusted(row) or (row["id"], row["run_attempt"], row["head_sha"], row["workflow_id"]) != (
+                if not trusted(row) or row["event"] != newest["event"] or (row["id"], row["run_attempt"], row["head_sha"], row["workflow_id"]) != (
                     rid, nth, newest["head_sha"], newest["workflow_id"]
                 ):
                     raise RuntimeError("GitHub workflow attempt did not match the trusted run")
                 if timestamp(row["updated_at"]) <= since:
                     break
-                if row["status"] == "completed" and row["conclusion"] in {"success", "failure"}:
+                relevant = FAILURES if row["event"] == "pull_request" else {"success", "failure"}
+                if row["status"] == "completed" and row["conclusion"] in relevant:
                     recovered.append(row)
 
         notifications = []
@@ -110,7 +134,9 @@ def sweep(path, now, get_runs=github_runs, get_attempt=github_attempt):
             added = db.execute("INSERT OR IGNORE INTO receipts VALUES (?, ?, ?, ?, ?, ?)",
                                (REPO, rid, nth, sha, result, now.isoformat())).rowcount
             if added:
-                notifications.append(f"{result}: {sha[:12]} · #{rid} (attempt {nth}) "
+                pr = pr_number(row) if row["event"] == "pull_request" else None
+                target = f"PR #{pr}" if pr is not None else "main"
+                notifications.append(f"{result}: {target}, {sha[:12]} · #{rid} (attempt {nth}) "
                                      f"https://github.com/{REPO}/actions/runs/{rid}")
         db.execute("DELETE FROM receipts WHERE seen_at < ?", ((now - RETENTION).isoformat(),))
         return notifications
