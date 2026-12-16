@@ -28,6 +28,23 @@
           expireDuplicatesFirst = true;
         };
         initContent = lib.mkMerge [
+          (lib.mkIf config.programs.zsh.enableCompletion ''
+            # direnv can add or replace Task after compinit has run.
+            _go_task() {
+              local task_bin=$commands[task] completion
+              [[ -n $task_bin ]] || return 1
+              if [[ $task_bin != ''${_go_task_bin-} ]]; then
+                completion=$("$task_bin" --completion zsh 2>/dev/null) || return 1
+                [[ $completion == '#compdef task'$'\n'* ]] || return 1
+                eval "$completion" || return 1
+                # Task registers _task itself. Keep checking for PATH changes.
+                compdef _go_task task
+                typeset -g _go_task_bin=$task_bin
+              fi
+              _task "$@"
+            }
+            compdef -n _go_task task
+          '')
           ''
             # Backspace / Delete のキー設定。
             bindkey '^?' backward-delete-char
