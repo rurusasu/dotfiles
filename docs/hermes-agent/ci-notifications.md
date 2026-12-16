@@ -59,3 +59,22 @@ start a second receiver or have two owners of the Tailscale Serve route.
 The Windows launch task is separate from these two Linux units. An interactive
 logon trigger does not receive notifications while Windows is powered off or
 before its owner signs in. Offline recovery uses the CI history sweep instead.
+
+## Optional formatting repair
+
+The sender and receipt sweep cover trusted main-branch pushes for Chezmoi CI and Bootstrap CI.
+When `dotfiles.hermesCiNotify.formatRepair.enable` is enabled on WSL, a receipt wakes a
+separate non-root service. Its timer catches up after startup or a dropped delivery.
+The notification gateway still has no GitHub write credential, and the repair service
+does not open the notification database or use the webhook signing key.
+
+The initial repair rule is intentionally narrow: the current main SHA must have a new
+Bootstrap Lint failure reporting formatter changes, and exactly one changed, supported Nix
+file must produce an idempotent nixfmt result with the same parsed expression. The worker
+never evaluates the repo or executes instructions from logs. It creates a normal reviewable
+PR on a separate branch, one open repair at a time. It never writes to main or auto-merges.
+A failed or ambiguous case is left for manual review.
+
+The worker uses the WSL user's existing GitHub CLI authentication. It does not copy tokens
+from Hermes or give authentication to the notification gateway. Stop the repair path and
+timer to pause publication; receipt delivery does not need to stop.

@@ -31,7 +31,7 @@
           }
         ];
         cron_job = "ci-receipts";
-        prompt = "Chezmoi CI finished.";
+        prompt = "A monitored CI workflow finished.";
       };
     };
   };
