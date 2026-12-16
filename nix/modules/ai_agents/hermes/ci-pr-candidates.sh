@@ -32,10 +32,13 @@ while IFS=$'\t' read -r pr head; do
   ' <<<"$runs")
   [[ -z "$candidates" ]] || batch+=("$candidates")
 done <<<"$rows"
+directory=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 if (("${#batch[@]}")); then
   printf '%s\n' "${batch[@]}"
-  directory=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
   if [[ -f "$directory/dotfiles-ci-publish.enabled" ]]; then
     printf '%s\n' "${batch[@]}" | python3 "$directory/ci-pr-publish.py"
   fi
+fi
+if [[ -f "$directory/dotfiles-ci-merge.enabled" ]]; then
+  bash "$directory/ci-pr-merge.sh"
 fi

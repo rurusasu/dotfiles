@@ -112,6 +112,11 @@ Gateway, and create `dotfiles-ci-publish.enabled` there. This enables normal rep
 PRs only when a single file's repair is independently verified by the formatter and the
 parsed Nix expression is unchanged. Other failures remain eligible for diagnosis, but
 not unattended publication. The original PR is never updated or closed automatically.
-Remove the marker to pause publications. Auto-merge is GitHub-native, requires separate
-PR authorization, and remains subject to that PR's own required checks and reviews.
-Neither installation nor enabling GitHub auto-merge authorizes a particular merge.
+Remove the marker to pause publications. Auto-merge has its own opt-in: install `ci-pr-merge.sh` next to the routine script
+and create `dotfiles-ci-merge.enabled` there. This authorizes only the generated repair
+PRs, not their original PRs or arbitrary open PRs. Any ordinary merge using GitHub's
+rules is unchanged. The auto-merge step requires an approved, unchanged repair head,
+a still-open original PR at the exact parent commit, and terminal successful required
+checks on the repair PR itself. It asks GitHub to merge the exact reviewed SHA with the
+standard protected merge method. It does not bypass checks, change repository rules, or
+delete branches. Remove the marker to stop automatic merges.
