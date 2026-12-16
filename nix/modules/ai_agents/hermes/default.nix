@@ -4,6 +4,7 @@
   inputs,
   lib,
   pkgs,
+  platform,
   ...
 }:
 let
@@ -96,7 +97,7 @@ in
         settings = {
           model = {
             provider = "openai-codex";
-            default = "gpt-6.1-sol";
+            default = if platform == "wsl" then "gpt-6.3-astra" else "gpt-6.1-sol";
           };
           # Let the upstream boot-time guard decide whether profile multiplexing is safe.
           gateway.multiplex_profiles = null;
