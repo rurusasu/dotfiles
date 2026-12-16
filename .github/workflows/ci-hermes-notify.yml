@@ -1,7 +1,7 @@
 name: Notify WSL Hermes of CI completion
 on:
   workflow_run:
-    workflows: [Chezmoi CI]
+    workflows: [Chezmoi CI, Bootstrap CI]
     types: [completed]
 permissions: {}
 

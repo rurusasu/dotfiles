@@ -1,4 +1,4 @@
-"""Read-only Chezmoi CI receipt sweep, shared by Hermes webhook and fallback cron."""
+"""Read-only GitHub CI receipt sweep, shared by Hermes webhook and fallback cron."""
 
 import datetime as dt
 import json
@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 
 REPO = "rurusasu/dotfiles"
-WORKFLOW = 278219157  # Chezmoi CI
+WORKFLOWS = (278219157, 278208661)  # Chezmoi CI, Bootstrap CI
 API = f"https://api.github.com/repos/{REPO}/actions"
 RETENTION = dt.timedelta(days=31)  # Includes GitHub's 30-day rerun window.
 UTC = dt.timezone.utc
@@ -37,25 +37,27 @@ def github_attempt(run_id, attempt):
 
 
 def github_runs(since):
-    for page in range(1, 11):
-        query = urllib.parse.urlencode(
-            dict(branch="main", event="push", created=f">={since.date()}", per_page=100, page=page)
-        )
-        report = github_get(f"workflows/{WORKFLOW}/runs?{query}")
-        if report["total_count"] > 1000:
-            raise RuntimeError("GitHub's workflow run search limit was exceeded")
-        rows = report["workflow_runs"]
-        yield from rows
-        if len(rows) < 100 or page * 100 >= report["total_count"]:
-            return
-    raise RuntimeError("GitHub's workflow run pagination did not complete")
+    for workflow in WORKFLOWS:
+        for page in range(1, 11):
+            query = urllib.parse.urlencode(
+                dict(branch="main", event="push", created=f">={since.date()}", per_page=100, page=page)
+            )
+            report = github_get(f"workflows/{workflow}/runs?{query}")
+            if report["total_count"] > 1000:
+                raise RuntimeError("GitHub's workflow run search limit was exceeded")
+            rows = report["workflow_runs"]
+            yield from rows
+            if len(rows) < 100 or page * 100 >= report["total_count"]:
+                break
+        else:
+            raise RuntimeError("GitHub's workflow run pagination did not complete")
 
 
 def trusted(row):
     rid, nth = row["id"], row["run_attempt"]
     return (
         type(rid) is int and type(nth) is int and min(rid, nth) > 0
-        and row["workflow_id"] == WORKFLOW
+        and row["workflow_id"] in WORKFLOWS
         and row["event"] == "push" and row["head_branch"] == "main"
         and (row.get("head_repository") or {}).get("full_name") == REPO
         and re.fullmatch(r"[0-9a-f]{40}", row["head_sha"])
@@ -93,8 +95,8 @@ def sweep(path, now, get_runs=github_runs, get_attempt=github_attempt):
                 if (rid, nth) in seen:
                     break
                 row = newest if nth == current else get_attempt(rid, nth)
-                if not trusted(row) or (row["id"], row["run_attempt"], row["head_sha"]) != (
-                    rid, nth, newest["head_sha"]
+                if not trusted(row) or (row["id"], row["run_attempt"], row["head_sha"], row["workflow_id"]) != (
+                    rid, nth, newest["head_sha"], newest["workflow_id"]
                 ):
                     raise RuntimeError("GitHub workflow attempt did not match the trusted run")
                 if timestamp(row["updated_at"]) <= since:
