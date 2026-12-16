@@ -94,79 +94,83 @@ in
         message = "Hermes CI signingKeyFile must be an absolute runtime path outside the Nix store.";
       }
     ];
-    systemd.services.hermes-ci-notify = {
-      description = "Isolated Hermes CI webhook and local catch-up cron";
-      wantedBy = [ "multi-user.target" ];
-      after = [ "network-online.target" ];
-      wants = [ "network-online.target" ];
-      serviceConfig = {
-        ExecStart = lib.getExe start;
-        DynamicUser = true;
-        StateDirectory = "hermes-ci-notify";
-        StateDirectoryMode = "0700";
-        LoadCredential = [ "webhook:${cfg.signingKeyFile}" ];
-        NoNewPrivileges = true;
-        ProtectHome = true;
-        Restart = "on-failure";
-        RestartSec = "30s";
-        UMask = "0077";
+    systemd = {
+      services = {
+        hermes-ci-notify = {
+          description = "Isolated Hermes CI webhook and local catch-up cron";
+          wantedBy = [ "multi-user.target" ];
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
+          serviceConfig = {
+            ExecStart = lib.getExe start;
+            DynamicUser = true;
+            StateDirectory = "hermes-ci-notify";
+            StateDirectoryMode = "0700";
+            LoadCredential = [ "webhook:${cfg.signingKeyFile}" ];
+            NoNewPrivileges = true;
+            ProtectHome = true;
+            Restart = "on-failure";
+            RestartSec = "30s";
+            UMask = "0077";
+          };
+        };
+        hermes-ci-format-repair = lib.mkIf cfg.formatRepair.enable {
+          description = "Open verified formatting-only PRs for trusted CI failures";
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
+          environment = {
+            HERMES_CI_REPAIR_PUBLISH = "1";
+            GH_PROMPT_DISABLED = "1";
+          };
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = lib.getExe repair;
+            User = config.wsl.defaultUser;
+            StateDirectory = "hermes-ci-format-repair";
+            StateDirectoryMode = "0700";
+            UMask = "0077";
+            NoNewPrivileges = true;
+            ProtectSystem = "strict";
+            ProtectHome = "read-only";
+            PrivateTmp = true;
+            TimeoutStartSec = "3min";
+          };
+        };
+        hermes-ci-notify-serve = {
+          description = "Private tailnet route to the isolated Hermes CI webhook";
+          wantedBy = [ "multi-user.target" ];
+          wants = [
+            "hermes-ci-notify.service"
+            "tailscaled.service"
+          ];
+          partOf = [
+            "hermes-ci-notify.service"
+            "tailscaled.service"
+          ];
+          after = [
+            "hermes-ci-notify.service"
+            "tailscaled.service"
+          ];
+          serviceConfig = {
+            ExecStart = lib.getExe serve;
+            Restart = "always";
+            RestartSec = "30s";
+          };
+        };
       };
-    };
-    systemd.services.hermes-ci-format-repair = lib.mkIf cfg.formatRepair.enable {
-      description = "Open verified formatting-only PRs for trusted CI failures";
-      after = [ "network-online.target" ];
-      wants = [ "network-online.target" ];
-      environment = {
-        HERMES_CI_REPAIR_PUBLISH = "1";
-        GH_PROMPT_DISABLED = "1";
+      paths.hermes-ci-format-repair = lib.mkIf cfg.formatRepair.enable {
+        description = "Wake the independent repair worker on a Hermes CI receipt";
+        wantedBy = [ "multi-user.target" ];
+        pathConfig.PathChanged = "/var/lib/hermes-ci-notify/ci-receipts.sqlite3";
       };
-      serviceConfig = {
-        Type = "oneshot";
-        ExecStart = lib.getExe repair;
-        User = config.wsl.defaultUser;
-        StateDirectory = "hermes-ci-format-repair";
-        StateDirectoryMode = "0700";
-        UMask = "0077";
-        NoNewPrivileges = true;
-        ProtectSystem = "strict";
-        ProtectHome = "read-only";
-        PrivateTmp = true;
-        TimeoutStartSec = "3min";
-      };
-    };
-    systemd.paths.hermes-ci-format-repair = lib.mkIf cfg.formatRepair.enable {
-      description = "Wake the independent repair worker on a Hermes CI receipt";
-      wantedBy = [ "multi-user.target" ];
-      pathConfig.PathChanged = "/var/lib/hermes-ci-notify/ci-receipts.sqlite3";
-    };
-    systemd.timers.hermes-ci-format-repair = lib.mkIf cfg.formatRepair.enable {
-      description = "Catch up missed Hermes CI format repairs";
-      wantedBy = [ "timers.target" ];
-      timerConfig = {
-        OnBootSec = "2min";
-        OnCalendar = "*-*-* *:00/15:30";
-        Persistent = true;
-      };
-    };
-    systemd.services.hermes-ci-notify-serve = {
-      description = "Private tailnet route to the isolated Hermes CI webhook";
-      wantedBy = [ "multi-user.target" ];
-      wants = [
-        "hermes-ci-notify.service"
-        "tailscaled.service"
-      ];
-      partOf = [
-        "hermes-ci-notify.service"
-        "tailscaled.service"
-      ];
-      after = [
-        "hermes-ci-notify.service"
-        "tailscaled.service"
-      ];
-      serviceConfig = {
-        ExecStart = lib.getExe serve;
-        Restart = "always";
-        RestartSec = "30s";
+      timers.hermes-ci-format-repair = lib.mkIf cfg.formatRepair.enable {
+        description = "Catch up missed Hermes CI format repairs";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnBootSec = "2min";
+          OnCalendar = "*-*-* *:00/15:30";
+          Persistent = true;
+        };
       };
     };
   };
