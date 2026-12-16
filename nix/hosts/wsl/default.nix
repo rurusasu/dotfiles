@@ -34,6 +34,8 @@ in
       message = "WSL Git trust requires one absolute checkout path without wildcards.";
     }
   ];
+  # NixOS-WSL populates /bin/sh and wslpath. Keep /bin as a directory.
+  environment.createBinSh = false;
   # Home Manager starts the keyring; PAM unlocks it at login.
   security.pam.services.login.enableGnomeKeyring = true;
   wsl = {
