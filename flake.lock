@@ -52,9 +52,9 @@
     "dia": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-MDUAXzDQ9qWTdlpTilcZOs5HvRNzi9SjH0lDjILtZ90=",
+        "narHash": "sha256-W5c1W6WN4s3WKEhm1nETFOZgYSIhm5vvu0Eag8OHt6I=",
         "type": "file",
-        "url": "https://releases.diabrowser.com/release/Dia-1.60.1-92169.dmg"
+        "url": "https://releases.diabrowser.com/release/Dia-1.62.0-93607.dmg"
       },
       "original": {
         "type": "file",
@@ -179,7 +179,7 @@
     "google-drive": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-h1fzvjGMEKRhND716XHMe3z/tuhPa0ZvDGmydYL65lI=",
+        "narHash": "sha256-hGVwvUNjaD9YSsGhBIMPSj+1LSsFmwSjrv83F53qwMk=",
         "type": "file",
         "url": "https://dl.google.com/drive-file-stream/GoogleDrive.dmg"
       },
