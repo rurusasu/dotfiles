@@ -65,7 +65,7 @@ before its owner signs in. Offline recovery uses the CI history sweep instead.
 The sender and receipt sweep cover trusted main-branch pushes for Chezmoi CI and Bootstrap CI.
 They also record failed Chezmoi CI, Bootstrap CI and CodeQL results from same-repository
 pull requests targeting main. Successful PR runs, forks, unrelated branches and canceled
-runs are excluded. No filter is applied to the kind of failed job.
+runs are excluded. No filter is applied to the kind of failed job. Successful PR completions send only a wake-up signal for merge review; they are not persisted as PR failure receipts.
 The receiver records only GitHub-verified metadata; it does not check out PR code or
 pass logs to the repair worker. The existing format repair still requires a trusted main push.
 When `dotfiles.hermesCiNotify.formatRepair.enable` is enabled on WSL, a receipt wakes a
