@@ -105,7 +105,13 @@ hermes cron edit <job-id> --script ci-pr-candidates.sh \
 Keep delivery local and the existing schedule. Verify a naturally completed same-repository
 PR wakes it once, and compare the result with a cron catch-up without replaying a write.
 
-The routine proposes patches for ordinary CI errors and flags ambiguous cases. It does
-not autonomously publish arbitrary patches. Auto-merge is GitHub-native, requires separate
+The routine proposes patches for ordinary CI errors and flags ambiguous cases. To enable
+automatic publication, install `ci-pr-publish.py` and its existing `ci-format-repair.py`
+helper next to the routine script, confirm its Python, nixfmt and Lix are available to the
+Gateway, and create `dotfiles-ci-publish.enabled` there. This enables normal replacement
+PRs only when a single file's repair is independently verified by the formatter and the
+parsed Nix expression is unchanged. Other failures remain eligible for diagnosis, but
+not unattended publication. The original PR is never updated or closed automatically.
+Remove the marker to pause publications. Auto-merge is GitHub-native, requires separate
 PR authorization, and remains subject to that PR's own required checks and reviews.
 Neither installation nor enabling GitHub auto-merge authorizes a particular merge.

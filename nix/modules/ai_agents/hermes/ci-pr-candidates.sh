@@ -34,4 +34,8 @@ while IFS=$'\t' read -r pr head; do
 done <<<"$rows"
 if (("${#batch[@]}")); then
   printf '%s\n' "${batch[@]}"
+  directory=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+  if [[ -f "$directory/dotfiles-ci-publish.enabled" ]]; then
+    printf '%s\n' "${batch[@]}" | python3 "$directory/ci-pr-publish.py"
+  fi
 fi
