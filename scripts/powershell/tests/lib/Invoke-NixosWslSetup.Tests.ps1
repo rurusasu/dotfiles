@@ -85,8 +85,8 @@ Describe 'Install-NixosWsl' {
 
         Install-NixosWsl -DistroName 'NixOS' -InstallDir $script:installDir
 
-        $script:releaseRequests | Should -Be @('https://api.github.com/repos/nix-community/NixOS-WSL/releases/latest')
-        $script:downloadRequests | Should -Be @('https://example.invalid/nixos.wsl')
+        $script:releaseRequests.Count | Should -Be 0
+        $script:downloadRequests | Should -Be @('https://github.com/nix-community/NixOS-WSL/releases/latest/download/nixos.wsl')
         $script:wslCalls.Count | Should -Be 2
         ($script:wslCalls[1] -join '|') | Should -Be "--install|--from-file|$script:downloadPath|--name|NixOS|--location|$script:installDir|--no-launch"
         [IO.Path]::GetFileName($script:downloadPath) | Should -Match '^nixos-[a-f0-9]{32}\.wsl$'
@@ -101,6 +101,7 @@ Describe 'Install-NixosWsl' {
         { Install-NixosWsl -InstallDir $script:installDir -ReleaseTag 'fixture/tag' } | Should -Throw '*nixos.wsl failed (exit=17)*'
 
         $script:releaseRequests | Should -Be @('https://api.github.com/repos/nix-community/NixOS-WSL/releases/tags/fixture%2Ftag')
+        $script:downloadRequests | Should -Be @('https://example.invalid/nixos.wsl')
         $script:wslCalls.Count | Should -Be 2
         $script:wslCalls[1][0] | Should -Be '--install'
         $script:downloadExistedAtRegistration | Should -Be $true
