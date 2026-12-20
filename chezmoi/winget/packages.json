@@ -29,6 +29,10 @@
           "Scope": "user"
         },
         {
+          "PackageIdentifier": "sharkdp.bat",
+          "Scope": "user"
+        },
+        {
           "PackageIdentifier": "sharkdp.fd",
           "Scope": "user"
         },

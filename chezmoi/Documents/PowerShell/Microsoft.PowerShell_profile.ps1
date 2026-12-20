@@ -11,6 +11,21 @@ Set-Alias -Name grep -Value rg.exe
 Set-Alias -Name find -Value fd.exe
 Set-Alias -Name lg -Value lazygit.exe
 
+function Show-FileContent {
+    if ($MyInvocation.ExpectingInput) {
+        $input | Get-Content @args
+    }
+    elseif ($MyInvocation.PipelineLength -eq 1 -and $args.Count -eq 1 -and
+        $args[0] -is [string] -and (Test-Path -LiteralPath $args[0] -PathType Leaf) -and
+        (Get-Command bat.exe -ErrorAction SilentlyContinue)) {
+        & bat.exe --style=plain --paging=never -- @args
+    }
+    else {
+        Get-Content @args
+    }
+}
+Set-Alias -Name cat -Value Show-FileContent -Option AllScope -Force
+
 function codex {
     $codexBin = if ($env:LOCALAPPDATA) {
         [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'OpenAI/Codex/bin'))

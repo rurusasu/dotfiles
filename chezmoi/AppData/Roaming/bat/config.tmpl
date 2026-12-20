@@ -1,0 +1,2 @@
+{{- $appearance := include "appearance/appearance.json" | fromJson -}}
+--theme={{ $appearance.batTheme | quote }}

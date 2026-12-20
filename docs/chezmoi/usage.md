@@ -48,7 +48,10 @@ Windows のエイリアスと関数も chezmoi の PowerShell profile が管理�
 | `eza`                      | アイコン・自動色・tree 表示     |
 | `ls`                       | 深さ 1 の eza 表示              |
 | `ll` / `la` / `lt` / `lla` | Zsh と同じ eza の表示オプション |
+| `cat ファイル`             | `bat.exe` で構文を色分け        |
 | `grep` / `find`            | `rg.exe` / `fd.exe`             |
 | `lg`                       | `lazygit.exe`                   |
 
-`eza`・`fd`・`ripgrep`・`lazygit` の導入情報は `chezmoi/winget/packages.json` が管理します。Windows のアプリ設定・短縮コマンドはこの manifest に載っているアプリだけを対象とします。`install.cmd -Phase Winget` で導入し、`task chezmoi` と `. $PROFILE` で profile を反映します。Unix 側の Nix 設定は、その checkout で `./install.sh` を実行して反映します。
+`cat README.md` は、Markdown とコードブロックを色分けして表示します。`cat -Raw README.md` やパイプラインでは `Get-Content` を使います。
+
+`eza`・`bat`・`fd`・`ripgrep`・`lazygit` の導入情報は `chezmoi/winget/packages.json` が管理します。Windows のアプリ設定・短縮コマンドはこの manifest に載っているアプリだけを対象とします。`install.cmd -Phase Winget` で導入し、`task chezmoi` と `. $PROFILE` で profile を反映します。Unix 側の Nix 設定は、その checkout で `./install.sh` を実行して反映します。
