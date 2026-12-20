@@ -89,9 +89,9 @@ timer to pause publication; receipt delivery does not need to stop.
 The regular profile can diagnose current same-repository PR failures separately from the
 notification receiver. Use the existing `dotfiles-ci-merge-review` routine so that its
 Webhook bridge and 15-minute catch-up cron wake the same job. Do not add a second agent.
-The input script scans PRs by `rurusasu` using GitHub metadata. It excludes stale
-SHAs, superseded runs, forks, drafts, successes and cancellations from repair
-proposals. Publication and auto-merge each require a separate local marker.
+The input script only queries GitHub metadata and excludes stale SHAs, superseded runs,
+forks, drafts, successes and cancellations from repair proposals. It scans PRs
+by `rurusasu`. Publication and auto-merge each require a separate local marker.
 
 To stage this change on the target WSL machine after review, install
 `ci-pr-candidates.sh` from this module as `~/.hermes/scripts/ci-pr-candidates.sh` (0700).
