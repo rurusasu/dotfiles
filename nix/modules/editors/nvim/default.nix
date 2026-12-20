@@ -1,8 +1,4 @@
-{
-  inputs,
-  platform,
-  ...
-}:
+{ inputs, ... }:
 {
   imports = [
     inputs.nixvim.homeModules.nixvim
@@ -21,18 +17,6 @@
         { enable = true; }
         (lib.mkIf config.enable {
           nixpkgs.useGlobalPackages = true;
-          globals.clipboard = lib.mkIf (platform == "wsl") {
-            name = "win32yank";
-            copy = {
-              "+" = "win32yank.exe -i --crlf";
-              "*" = "win32yank.exe -i --crlf";
-            };
-            paste = {
-              "+" = "win32yank.exe -o --lf";
-              "*" = "win32yank.exe -o --lf";
-            };
-            cache_enabled = 0;
-          };
 
           # 設定と Lua は package の runtime に含め、XDG 側へ複製しない。
           wrapRc = true;
