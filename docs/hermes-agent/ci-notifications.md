@@ -117,40 +117,61 @@ timer to pause publication; receipt delivery does not need to stop.
 
 ## Regular Hermes Desktop routine (opt-in)
 
-The regular profile can diagnose current same-repository PR failures separately from the
-notification receiver. Use the existing `dotfiles-ci-merge-review` routine so that its
+Use the existing `dotfiles-ci-merge-review` routine so the receiver's
 Webhook bridge and 15-minute catch-up cron wake the same job. Do not add a second agent.
 The Desktop path unit watches the receiver's `cron/jobs.json`. The worker uses
 the configured Hermes environment to find the routine by name. It skips
 disabled, queued, or running jobs and jobs that ran in the last five minutes.
 The input script only queries GitHub metadata and excludes stale SHAs, superseded runs,
-forks, drafts, successful runs and cancellations. It does not read logs or write to GitHub.
+forks, successful runs and cancellations from repair work. The Desktop schedule
+also checks the latest attempt of each PR workflow every minute. It reports a
+failed job as soon as it sees it, even if other jobs are still running.
 
-To stage this change on the target WSL machine after review, install
-`ci-pr-candidates.sh` from this module as `~/.hermes/scripts/ci-pr-candidates.sh` (0700).
-Confirm the script works with the normal user’s existing GitHub CLI login. Update the
-existing routine by its ID from this module's directory:
+The routine handles all branches and workflows for `rurusasu`'s PRs in this
+repository targeting `main`, including drafts and earlier repair PRs. It groups
+failures by PR and head SHA. A quiet scan skips the model. Every 15 minutes the
+routine retries outstanding failures and reports merge readiness when enabled.
+
+From `nix/modules/ai_agents/hermes`, install the scripts as the Desktop user.
+Use the existing GitHub CLI login, Git and the Python bundled with Hermes.
+The publisher imports the GitHub API helpers from `ci-format-repair.py`.
 
 ```bash
-hermes cron edit <job-id> --script ci-pr-candidates.sh \
-  --agent --catch-up on --continuity --prompt "$(cat ci-pr-routine.md)"
+scripts="$HOME/.hermes/scripts"
+install -d -m 700 "$scripts"
+install -m 700 ci-pr-candidates.sh ci-pr-publish.py ci-format-repair.py ci-pr-merge.sh "$scripts/"
+hermes cron edit <job-id> --script ci-pr-candidates.sh --schedule '* * * * *' \
+  --agent --catch-up on --deliver local --prompt "$(cat ci-pr-routine.md)"
 ```
 
-Keep delivery local and the existing schedule. Verify a naturally completed same-repository
-PR wakes it once, and compare the result with a cron catch-up without replaying a write.
+To enable automatic publication, run
+`install -m 600 /dev/null "$HOME/.hermes/scripts/dotfiles-ci-publish.enabled"`.
+Remove the marker to pause publication. Auto-merge has its own marker.
 
-The routine proposes patches for ordinary CI errors and flags ambiguous cases. To enable
-automatic publication, install `ci-pr-publish.py` and its existing `ci-format-repair.py`
-helper next to the routine script, confirm its Python, nixfmt and Lix are available to the
-Gateway, and create `dotfiles-ci-publish.enabled` there. This enables normal replacement
-PRs only when a single file's repair is independently verified by the formatter and the
-parsed Nix expression is unchanged. Other failures remain eligible for diagnosis, but
-not unattended publication. The original PR is never updated or closed automatically.
-Remove the marker to pause publications. Auto-merge has its own opt-in: install `ci-pr-merge.sh` next to the routine script
-and create `dotfiles-ci-merge.enabled` there. This authorizes only the generated repair
-PRs, not their original PRs or arbitrary open PRs. Any ordinary merge using GitHub's
-rules is unchanged. The auto-merge step requires an approved, unchanged repair head,
-a still-open original PR at the exact parent commit, and terminal successful required
-checks on the repair PR itself. It asks GitHub to merge the exact reviewed SHA with the
-standard protected merge method. It does not bypass checks, change repository rules, or
-delete branches. Remove the marker to stop automatic merges.
+The agent diagnoses failures and prepares a patch in a disposable checkout.
+The publisher applies the patch to a fresh index at the source SHA, checks the
+diff and compares the resulting Git tree with GitHub's tree. Repairs can change
+multiple files of any type. The publisher rechecks the author, head, run,
+attempt and failed job before creating a branch and again before opening the PR.
+One replacement PR per source head includes the original changes and the fix.
+The original branch and PR stay untouched. Review the new CI results before
+merging either PR. If a fix cannot be established, the routine reports the
+blocker locally.
+
+### Auto-merge PRs by rurusasu
+
+Install `ci-pr-merge.sh` next to `ci-pr-candidates.sh` with mode 0700. Create
+`~/.hermes/scripts/dotfiles-ci-merge.enabled` to enable auto-merge. Remove this
+marker to stop it. The agent reports readiness and cannot authorize a merge.
+
+The script checks the GitHub login and account ID of the PR author twice.
+Any branch in this repository can qualify if `rurusasu` opened the PR against
+`main`. Drafts, forks and PRs from other accounts are ineligible. GitHub must
+report an approved review and a clean merge state. Both `Chezmoi source` and
+`Complete` must be present. Every required check must pass or be skipped.
+
+For a generated replacement PR, the original PR must also belong to `rurusasu`
+and remain open at the replacement commit's parent SHA. The script rechecks
+the author, branch and head before requesting a protected merge of that SHA.
+If GitHub blocks the merge, the next run checks the PR again. The script merges
+at most one PR per run and leaves the branch in place.
