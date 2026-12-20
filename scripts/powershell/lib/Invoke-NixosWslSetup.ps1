@@ -41,13 +41,6 @@ function Install-NixosWsl {
         }
     }
 
-    $releaseBase = 'https://api.github.com/repos/nix-community/NixOS-WSL/releases'
-    $releaseUri = if ([string]::IsNullOrWhiteSpace($ReleaseTag)) {
-        "$releaseBase/latest"
-    }
-    else {
-        "$releaseBase/tags/$([Uri]::EscapeDataString($ReleaseTag))"
-    }
     $downloadPath = Join-Path ([IO.Path]::GetTempPath()) ('nixos-' + [Guid]::NewGuid().ToString('N') + '.wsl')
     $releasePath = "$downloadPath.json"
     # Windows includes curl.exe under both supported PowerShell runtimes.
@@ -61,14 +54,19 @@ function Install-NixosWsl {
     )
     try {
         # File output lets curl discard an incomplete response before retrying.
-        Invoke-NativeCommand -Command 'curl.exe' -Arguments ($curlArguments + @('--max-time', '120', '--output', $releasePath, $releaseUri)) | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw "NixOS-WSL release query failed (exit=$LASTEXITCODE)." }
-        $release = Get-Content -LiteralPath $releasePath -Raw -Encoding UTF8 | ConvertFrom-Json
-        $asset = $release.assets | Where-Object { $_.name -eq 'nixos.wsl' } | Select-Object -First 1
-        if (-not $asset) {
-            throw "Release $($release.tag_name) does not contain nixos.wsl. Use latest or a ReleaseTag that provides nixos.wsl."
+        $downloadUri = 'https://github.com/nix-community/NixOS-WSL/releases/latest/download/nixos.wsl'
+        if (-not [string]::IsNullOrWhiteSpace($ReleaseTag)) {
+            $releaseUri = "https://api.github.com/repos/nix-community/NixOS-WSL/releases/tags/$([Uri]::EscapeDataString($ReleaseTag))"
+            Invoke-NativeCommand -Command 'curl.exe' -Arguments ($curlArguments + @('--max-time', '120', '--output', $releasePath, $releaseUri)) | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "NixOS-WSL release query failed (exit=$LASTEXITCODE)." }
+            $release = Get-Content -LiteralPath $releasePath -Raw -Encoding UTF8 | ConvertFrom-Json
+            $asset = $release.assets | Where-Object { $_.name -eq 'nixos.wsl' } | Select-Object -First 1
+            if (-not $asset) {
+                throw "Release $($release.tag_name) does not contain nixos.wsl. Use latest or a ReleaseTag that provides nixos.wsl."
+            }
+            $downloadUri = $asset.browser_download_url
         }
-        Invoke-NativeCommand -Command 'curl.exe' -Arguments ($curlArguments + @('--max-time', '1800', '--output', $downloadPath, $asset.browser_download_url)) | Out-Host
+        Invoke-NativeCommand -Command 'curl.exe' -Arguments ($curlArguments + @('--max-time', '1800', '--output', $downloadPath, $downloadUri)) | Out-Host
         if ($LASTEXITCODE -ne 0) { throw "NixOS-WSL download failed (exit=$LASTEXITCODE)." }
         if (-not (Test-Path -LiteralPath $installPath)) {
             New-Item -ItemType Directory -Path $installPath -ErrorAction Stop | Out-Null

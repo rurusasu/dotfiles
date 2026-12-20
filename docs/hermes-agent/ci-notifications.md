@@ -14,15 +14,21 @@ It does not backfill attempts preceding an already recorded result.
 
 ## Rollout checks
 
+For a host with temporary units, follow [Move from a temporary receiver](#move-from-a-temporary-receiver)
+before switching. Two receivers cannot share the webhook port or Serve route.
+
 1. Confirm the Tailscale rules allow only the existing notifier tag to access
    the intended WSL HTTPS port and that no other Serve or Funnel route is active.
 2. Provision the matching signing key as a root-readable runtime file (not in
    the Nix store) and GitHub Environment secret. Store the endpoint as an
    Environment secret. Leave the GitHub sender disabled until the receiver is
    healthy, and verify the selected host's normal startup configuration is kept.
-3. Enable the Nix option only on the target WSL instance. Check that an accepted
-   webhook runs the native cron job, a rejected signature does not, and that a
-   result reclaimed from GitHub history is not recorded again by the webhook.
+3. On the receiving WSL instance, run `sudo touch /etc/nixos/hermes-ci-notify.enable`.
+   Rebuild with `./install.sh` or pass `--impure` to `nixos-rebuild` so Nix can
+   see the marker. It enables `dotfiles.hermesCiNotify.enable` by default.
+   The marker contains no secrets. Pure evaluations ignore it.
+   Check that a signed webhook runs the cron job and a rejected signature does
+   not. Confirm that the webhook does not duplicate receipts from GitHub history.
 4. Verify a Windows-side launch and lifetime mechanism separately. A Linux
    systemd service alone does not keep WSL alive. Test after the last terminal
    closes, and after a real Windows startup before opening a WSL terminal.
@@ -37,28 +43,53 @@ agent patch, publish a PR, or merge.
 
 ## Move from a temporary receiver
 
-If the host already has standalone copies of these two systemd units, do not
-start a second receiver or have two owners of the Tailscale Serve route.
+Deploy the [sender](../../.github/workflows/ci-hermes-notify.yml) on the default
+branch first. It sets `X-GitHub-Delivery` to `sha256:` followed by the SHA-256
+digest of the exact signed body. This matches both a gateway that echoes the
+header and one that computes the ID from the body.
 
-1. Evaluate and build the target NixOS configuration with
-   `dotfiles.hermesCiNotify.enable = true;` before changing the running host.
-   Leave the module off on other hosts. Confirm the root-owned webhook signing
-   key stays outside the store, and do not rotate it during this cutover.
-2. Pause the GitHub sender and stop the two temporary units. Check that their
-   foreground Serve route has gone away. Retain both the signing key and the
-   systemd state directory, including the receipt database. Remove only the
-   temporary unit links once their source and rollback path have been checked.
-3. Activate the declarative receiver through the host's usual NixOS rollout.
-   Confirm both unit fragment paths now belong to the NixOS generation and
-   that the HTTPS route is tailnet-only. Re-enable the sender after the
-   receiver is ready; verify an actual delivery and check for missing receipts.
-4. Retain the previous NixOS generation and restore it if the cutover fails.
-   If it does not contain the receiver, restore the previous temporary unit
-   links before re-enabling the sender. Do not reset the receipt database.
+1. Create the marker on the receiving WSL instance only. Build before switching
+   with `nix build --impure --no-update-lock-file .#nixosConfigurations.nixos.config.system.build.toplevel`.
+   Keep the current generation for rollback. Leave the signing key in place.
+2. Pause the sender with the repository variable `HERMES_CI_NOTIFY_ENABLED=false`.
+   Wait for pending deliveries to finish. Stop `hermes-ci-notify-serve.service`
+   and `hermes-ci-notify.service`. Check that the foreground route is gone with
+   `sudo tailscale serve status --json`. Save the two temporary unit links and
+   their `multi-user.target.wants` links outside the systemd search path.
+   Keep the state directory and receipt database in place.
+3. Run `sudo nixos-rebuild switch --store-path "$(readlink -f result)"`.
+   Run `systemctl show -p FragmentPath -p ActiveState hermes-ci-notify{,-serve}.service`.
+   Their paths should resolve to the units in the new generation.
+   Serve waits for `tailscale wait` on each start. Check the HTTPS route in
+   `Foreground` and confirm Funnel is off. Restore the sender's previous
+   setting once the receiver is healthy. Verify delivery and receipt history.
+4. If the switch fails, keep the sender paused. Remove the marker, switch back
+   to the previous generation and restore the saved links. Run
+   `sudo systemctl daemon-reload` and start both temporary units.
+   Check the receiver before restoring the sender.
 
 The Windows launch task is separate from these two Linux units. An interactive
 logon trigger does not receive notifications while Windows is powered off or
 before its owner signs in. Offline recovery uses the CI history sweep instead.
+
+## Manage the optional workers on WSL
+
+Each worker requires the receiver. Create only the empty, root-owned markers
+for the workers you want on this host, then rebuild with `./install.sh`.
+Removing a marker and rebuilding disables that worker. Explicit Nix option
+values override the markers.
+
+| Marker in `/etc/nixos/`          | Nix option under `dotfiles.hermesCiNotify` | Effect                                           |
+| -------------------------------- | ------------------------------------------ | ------------------------------------------------ |
+| `hermes-ci-format-repair.enable` | `formatRepair.enable`                      | Allows the repair worker to open formatting PRs. |
+| `hermes-ci-desktop-wake.enable`  | `desktopWake.enable`                       | Queues the existing Desktop routine.             |
+
+When replacing temporary workers, stop the old path units and timer first.
+Wait for running jobs to finish. After switching, check that the five units
+resolve to the versions in `/run/current-system/etc/systemd/system`. The two
+path units and the timer should be active. The two services run on demand.
+Remove the old unit files, their startup links, and their dedicated GC roots
+only after verification. Keep the repair baseline and both Hermes profiles.
 
 ## Optional formatting repair
 
@@ -89,6 +120,9 @@ timer to pause publication; receipt delivery does not need to stop.
 The regular profile can diagnose current same-repository PR failures separately from the
 notification receiver. Use the existing `dotfiles-ci-merge-review` routine so that its
 Webhook bridge and 15-minute catch-up cron wake the same job. Do not add a second agent.
+The Desktop path unit watches the receiver's `cron/jobs.json`. The worker uses
+the configured Hermes environment to find the routine by name. It skips
+disabled, queued, or running jobs and jobs that ran in the last five minutes.
 The input script only queries GitHub metadata and excludes stale SHAs, superseded runs,
 forks, drafts, successful runs and cancellations. It does not read logs or write to GitHub.
 

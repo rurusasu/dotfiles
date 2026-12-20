@@ -62,7 +62,6 @@ jobs:
           if not re.fullmatch(r"[a-f0-9]{40}", sha):
               raise SystemExit("Expected a commit SHA.")
 
-          delivery_id = f"gha-{run_id}-{attempt}"
           body = json.dumps({
               "action": "completed", "repository": {"full_name": event["repository"]["full_name"]},
               "workflow_run": {
@@ -70,6 +69,8 @@ jobs:
                   "conclusion": run["conclusion"],
               },
           }, separators=(",", ":")).encode()
+          # Hermes identifies GitHub deliveries by the exact bytes covered by the signature.
+          delivery_id = "sha256:" + hashlib.sha256(body).hexdigest()
           signature = "sha256=" + hmac.new(secret, body, hashlib.sha256).hexdigest()
           result = subprocess.run([
               "curl", "--disable", "--silent", "--show-error", "--proto", "=https",
