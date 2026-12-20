@@ -11,10 +11,10 @@ other PRs' confirmed jobs. Never infer a failure from a missing scan.
 For each group, use the numeric pr, run, attempt, job and full head SHA from
 the script. Inspect the failed steps via read-only gh api calls. For job logs,
 pipe gh api --allow-escape-sequences through a control-character filter and
-select only diagnostic lines. Job 0 means
-the workflow failed before a job was available. Extract only the necessary
-diagnostics. Identify the cause, implement a focused fix for all failures
-in this group and validate it with safe local checks. Do not wait for
+select only diagnostic lines. Job 0 means the workflow failed before a job
+was available. Identify the cause and check whether a repository change can
+address it, including when an external service fails. Implement a focused fix
+and validate it with safe local checks. Do not wait for
 the workflow to finish. If repair_pr already exists, inspect its coverage and
 avoid publishing a duplicate. Its own failed jobs are handled like any others.
 
@@ -44,8 +44,8 @@ Only this helper may publish. Never push, update or close the source PR, approve
 merge, retry jobs or write through other tools. Stop on stale input or denied
 access. Report concrete blockers when no justified patch is possible. Continue
 with the remaining PRs. Report the cause, changed files, validation, source SHA
-and any repair PR link locally. Do not include raw CI logs. Remove temporary
-checkouts you created when done.
+and any repair PR link locally. Do not include raw CI logs. Leave checkout
+cleanup to Hermes scratch expiration. Do not request recursive deletion.
 
 When review_merge_readiness is true, also summarize open non-draft PRs by
 rurusasu targeting main. Read their latest exact head SHAs and required checks.
