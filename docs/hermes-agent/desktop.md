@@ -24,9 +24,11 @@ uses the WSL installation.
 On Apple Silicon macOS, Nix installs the signed app from the official DMG.
 Finder opens `~/Applications/Hermes Agent.app`, a link to the Nix store
 bundle. The GUI, CLI, and launchd gateway all use that bundle's Agent and
-Python. To update macOS, change the versioned DMG URL and hash in
-`nix/modules/ai_agents/hermes/package-darwin.nix` and apply Nix. The selected
-Canary supports the session ledger used by the existing Hermes database.
+Python. To update macOS, use the versioned Apple Silicon DMG from the
+[official stable release](https://github.com/NousResearch/hermes-agent/releases/latest).
+Check its SHA-256 against the [release manifest](https://hermes-assets.nousresearch.com/releases/stable/release-candidates.json).
+Update the version, URL and hash in `nix/modules/ai_agents/hermes/package-darwin.nix`
+and apply Nix. Canary downloads expire and can break clean builds.
 
 Apply the usual Nix/Home Manager configuration, then launch Desktop:
 
