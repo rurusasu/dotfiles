@@ -77,6 +77,22 @@ in
           ''
         );
       };
+      systemd.user.services.onepassword = lib.mkIf (platform == "wsl") {
+        Unit = {
+          Description = "1Password desktop and SSH agent";
+          After = [
+            "graphical-session.target"
+            "gnome-keyring.service"
+          ];
+          StartLimitIntervalSec = 60;
+        };
+        Service = {
+          ExecStart = "${pkgs._1password-gui}/bin/1password --silent";
+          Restart = "on-failure";
+          RestartSec = 5;
+        };
+        Install.WantedBy = [ "default.target" ];
+      };
       launchd.agents.onepassword-ssh-environment = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
         enable = true;
         config = {

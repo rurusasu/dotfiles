@@ -206,6 +206,9 @@ in
         onePasswordInterop = disabledHome.home.sessionVariables ? WSLENV;
         onePasswordBridge = disabledHome.home.file ? ".local/bin/op-ssh-sign-wsl";
         onePasswordGui = builtins.elem mkWsl.pkgs._1password-gui disabledHome.home.packages;
+        onePasswordAutostart =
+          defaultConfig.home-manager.users.nixos.systemd.user.services.onepassword.Install.WantedBy;
+        disabledOnePasswordService = disabledHome.systemd.user.services ? onepassword;
         museHasCodexPackages = builtins.any (
           package: package.name == "chatgpt-bundled-codex" || package == mkWsl.pkgs.bubblewrap
         ) config.users.users.muse.packages;
@@ -219,6 +222,8 @@ in
       onePasswordInterop = false;
       onePasswordBridge = false;
       onePasswordGui = false;
+      onePasswordAutostart = [ "default.target" ];
+      disabledOnePasswordService = false;
       museHasCodexPackages = false;
     };
   };
