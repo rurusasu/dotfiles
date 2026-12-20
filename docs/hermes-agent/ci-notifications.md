@@ -89,8 +89,9 @@ timer to pause publication; receipt delivery does not need to stop.
 The regular profile can diagnose current same-repository PR failures separately from the
 notification receiver. Use the existing `dotfiles-ci-merge-review` routine so that its
 Webhook bridge and 15-minute catch-up cron wake the same job. Do not add a second agent.
-The input script only queries GitHub metadata and excludes stale SHAs, superseded runs,
-forks, drafts, successful runs and cancellations. It does not read logs or write to GitHub.
+The input script scans PRs by `rurusasu` using GitHub metadata. It excludes stale
+SHAs, superseded runs, forks, drafts, successes and cancellations from repair
+proposals. Publication and auto-merge each require a separate local marker.
 
 To stage this change on the target WSL machine after review, install
 `ci-pr-candidates.sh` from this module as `~/.hermes/scripts/ci-pr-candidates.sh` (0700).
@@ -112,11 +113,22 @@ Gateway, and create `dotfiles-ci-publish.enabled` there. This enables normal rep
 PRs only when a single file's repair is independently verified by the formatter and the
 parsed Nix expression is unchanged. Other failures remain eligible for diagnosis, but
 not unattended publication. The original PR is never updated or closed automatically.
-Remove the marker to pause publications. Auto-merge has its own opt-in: install `ci-pr-merge.sh` next to the routine script
-and create `dotfiles-ci-merge.enabled` there. This authorizes only the generated repair
-PRs, not their original PRs or arbitrary open PRs. Any ordinary merge using GitHub's
-rules is unchanged. The auto-merge step requires an approved, unchanged repair head,
-a still-open original PR at the exact parent commit, and terminal successful required
-checks on the repair PR itself. It asks GitHub to merge the exact reviewed SHA with the
-standard protected merge method. It does not bypass checks, change repository rules, or
-delete branches. Remove the marker to stop automatic merges.
+Remove the marker to pause publications.
+
+### Auto-merge PRs by rurusasu
+
+Install `ci-pr-merge.sh` next to `ci-pr-candidates.sh` with mode 0700. Create
+`~/.hermes/scripts/dotfiles-ci-merge.enabled` to enable auto-merge. Remove this
+marker to stop it. The agent reports readiness and cannot authorize a merge.
+
+The script checks the GitHub login and account ID of the PR author twice.
+Any branch in this repository can qualify if `rurusasu` opened the PR against
+`main`. Drafts, forks and PRs from other accounts are ineligible. GitHub must
+report an approved review and a clean merge state. Both `Chezmoi source` and
+`Complete` must be present. Every required check must pass or be skipped.
+
+For a generated replacement PR, the original PR must also belong to `rurusasu`
+and remain open at the replacement commit's parent SHA. The script rechecks
+the author, branch and head before requesting a protected merge of that SHA.
+If GitHub blocks the merge, the next run checks the PR again. The script merges
+at most one PR per run and leaves the branch in place.

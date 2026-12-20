@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Read-only input to the normal Desktop Hermes routine. Never pass PR text or logs here.
+# Pass only GitHub metadata to the Desktop routine. Writes require separate opt-ins.
 set -euo pipefail
-export GH_PROMPT_DISABLED=1
+export GH_PROMPT_DISABLED=1 GH_HOST=github.com
+# The WSL gateway starts without the Home Manager profile on PATH.
+PATH="$PATH:/etc/profiles/per-user/$(id -un)/bin"
 unset GH_TOKEN GITHUB_TOKEN
 repo=rurusasu/dotfiles
 
-prs=$(gh pr list --repo "$repo" --base main --state open --limit 50 \
+prs=$(gh pr list --repo "$repo" --author rurusasu --base main --state open --limit 50 \
   --json number,headRefOid,isCrossRepository,isDraft)
 rows=$(jq -r '.[] | select(
   .isCrossRepository == false and .isDraft == false and
@@ -41,4 +43,8 @@ if (("${#batch[@]}")); then
 fi
 if [[ -f "$directory/dotfiles-ci-merge.enabled" ]]; then
   bash "$directory/ci-pr-merge.sh"
+  # An empty script result would suppress the scheduled readiness report.
+  if [[ -n "$rows" ]]; then
+    jq -cn '{review_merge_readiness:true}'
+  fi
 fi
