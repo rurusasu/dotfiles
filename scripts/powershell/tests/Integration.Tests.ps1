@@ -144,7 +144,7 @@ Describe 'Windows common shell commands' {
         # A separate runspace keeps aliases, functions and cwd out of the test runner.
         $script:shell = [powershell]::Create()
         $script:shell.AddScript(@'
-foreach ($command in 'eza') {
+foreach ($command in 'eza', 'bat') {
     $body = [scriptblock]::Create(@"
 [pscustomobject]@{ Command = '$command'; Arguments = @(`$args); Directory = (Get-Location).Path }
 `$global:LASTEXITCODE = 17
@@ -155,6 +155,9 @@ foreach ($command in 'eza') {
 if (-not (Get-Alias -Name ls -ErrorAction SilentlyContinue)) {
     Set-Alias -Name ls -Value Get-ChildItem
 }
+if (-not (Get-Alias -Name cat -ErrorAction SilentlyContinue)) {
+    Set-Alias -Name cat -Value Get-Content -Option AllScope
+}
 '@).Invoke() | Out-Null
         $script:shell.Commands.Clear()
         $script:shell.AddScript([IO.File]::ReadAllText($script:profilePath)).Invoke() | Out-Null
@@ -163,6 +166,14 @@ if (-not (Get-Alias -Name ls -ErrorAction SilentlyContinue)) {
     }
 
     AfterEach { $script:shell.Dispose() }
+
+    It 'should display a file with bat through cat' {
+        $file = Join-Path $TestDrive 'my notes.md'
+        Set-Content -LiteralPath $file -Value '# Notes'
+        $actual = $script:shell.AddCommand('cat').AddArgument($file).Invoke()
+        $actual[0].Command | Should -Be 'bat'
+        $actual[0].Arguments[-1] | Should -Be $file
+    }
 
     It 'should forward ls flags and paths with spaces through eza and preserve its exit code' {
         $script:shell.AddCommand('ls').AddArgument('directory with spaces').AddArgument('--help') | Out-Null

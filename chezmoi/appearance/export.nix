@@ -5,15 +5,17 @@ pkgs.runCommand "dotfiles-appearance.json"
     nativeBuildInputs = [ pkgs.jq ];
     palette = config.catppuccin.sources.palette;
     flavor = config.catppuccin.flavor;
+    batTheme = config.programs.bat.config.theme;
     fontFamily = builtins.head config.fonts.fontconfig.defaultFonts.monospace;
     fontSize = toString config.gtk.font.size;
   }
   ''
-    jq --arg flavor "$flavor" --arg fontFamily "$fontFamily" --argjson fontSize "$fontSize" '
+    jq --arg flavor "$flavor" --arg batTheme "$batTheme" --arg fontFamily "$fontFamily" --argjson fontSize "$fontSize" '
       .[$flavor] as $palette | $palette.colors as $c |
       {
         fontFamily: $fontFamily,
         fontSize: $fontSize,
+        batTheme: $batTheme,
         superfileTheme: ("catppuccin-" + $flavor),
         windowsTerminalScheme: {
           name: ("Catppuccin " + $palette.name),

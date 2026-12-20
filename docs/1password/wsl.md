@@ -22,6 +22,17 @@ Windows CLI 固有の `--cache=false` や出力の CRLF 除去は WSL の標準�
 
 ## SSH / Git
 
+WSL 起動時に systemd のユーザーサービス `onepassword.service` が Linux 版 1Password をバックグラウンドで起動します。
+初回はアプリの「設定 → 開発者」で SSH エージェントを有効にしてください。
+ロック解除や鍵の使用許可を求められたら、Linux 版 1Password で承認します。
+
+起動状態と SSH エージェントの鍵を確認するには、WSL で次のコマンドを実行します。
+
+```bash
+systemctl --user status onepassword.service
+SSH_AUTH_SOCK="$HOME/.1password/agent.sock" ssh-add -l
+```
+
 WSL では Windows の `op-ssh-sign.exe` をそのまま使うと payload や Linux path の扱いで
 相性問題が出るため、この repo では wrapper を使う。
 

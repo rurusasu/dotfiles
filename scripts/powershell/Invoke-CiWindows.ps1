@@ -137,7 +137,7 @@ if ((Get-Alias grep).Definition -cne 'rg.exe' -or (Get-Alias find).Definition -c
         $session = (Get-Content -LiteralPath (Join-Path $artifact 'profile-session.txt') -Raw).Trim()
         if ($session -notmatch '^7:[0-9]+$') { throw 'The fresh Windows profile session was not verified.' }
         Update-ProcessEnvironmentPath
-        foreach ($command in @('task.exe', 'chezmoi.exe', 'spf.exe', 'rg.exe', 'fd.exe', 'lazygit.exe', 'starship.exe')) {
+        foreach ($command in @('task.exe', 'chezmoi.exe', 'spf.exe', 'bat.exe', 'rg.exe', 'fd.exe', 'lazygit.exe', 'starship.exe')) {
             Invoke-NativeCommand -Command $command -Arguments @('--version') | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "Installed Windows command failed: $command" }
         }

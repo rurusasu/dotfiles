@@ -1,6 +1,7 @@
 {
   "fontFamily": "UDEV Gothic NF",
   "fontSize": 11,
+  "batTheme": "Catppuccin Mocha",
   "superfileTheme": "catppuccin-mocha",
   "windowsTerminalScheme": {
     "name": "Catppuccin Mocha",
