@@ -5,7 +5,8 @@ Windows chezmoi の適用を順に実行します。Nix の反映は WSL phase �
 既存 distro は再利用し、未登録なら公式の `nixos.wsl` を取得して登録します。
 登録には `wsl --install --from-file` を使い、失敗時は停止します。
 `scripts/powershell/lib/Invoke-NixosWslSetup.ps1` が checkout を同期して NixOS/Home Manager を適用します。
-初回登録用の release 情報と `nixos.wsl` は Windows 標準の `curl.exe` で取得します。
+初回登録時は Windows 標準の `curl.exe` で最新リリースの `nixos.wsl` を直接ダウンロードします。
+`ReleaseTag` を指定した場合だけ GitHub API でリリース情報を取得し、対象ファイルの有無を確認します。
 一時的な HTTP エラーは15秒間隔で最大5回再試行し、取得失敗時は登録せず一時ファイルを削除します。
 
 ## 推奨: Windows installer から実行する
