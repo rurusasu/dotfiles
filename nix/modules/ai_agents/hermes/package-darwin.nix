@@ -1,15 +1,14 @@
 { pkgs }:
 let
-  appName = "Hermes Agent Canary.app";
+  appName = "Hermes Agent.app";
 in
 pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "hermes-agent-bundled";
-  version = "0.23.6+canary.20261204T064749Z";
+  version = "1.0.8";
 
   src = pkgs.fetchurl {
-    name = "HermesBundled-0.23.6-canary.20261204T064749Z-mac-arm64.dmg";
-    url = "https://hermes-assets.nousresearch.com/releases/tag/canary.20261204T064749Z-v0.23.6/HermesBundled-0.23.6%2Bcanary.20261204T064749Z-mac-arm64.dmg";
-    hash = "sha256-zxiYZw3er1wg3O+4Eqa40i51nbYZl0CHd5h5+6Z2kjY=";
+    url = "https://hermes-assets.nousresearch.com/releases/tag/rc.1-v${finalAttrs.version}/HermesBundled-${finalAttrs.version}-mac-arm64.dmg";
+    hash = "sha256-vrLzjyYW90nLwApGoFbKIHFGqapIYHF1+lzWvlyiL40=";
   };
 
   outputs = [
@@ -31,7 +30,7 @@ pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
     mv '${appName}' "$out/libexec/"
     app="$out/libexec/${appName}"
     /usr/bin/codesign --verify --deep --strict \
-      --test-requirement='=identifier "com.nousresearch.hermes-bundled-canary" and anchor apple generic and certificate leaf[subject.OU] = "763K57MW7Z"' \
+      --test-requirement='=identifier "com.nousresearch.hermes-bundled" and anchor apple generic and certificate leaf[subject.OU] = "763K57MW7Z"' \
       "$app"
 
     payload="$app/Contents/Resources/agent-payload"
