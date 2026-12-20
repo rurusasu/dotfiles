@@ -6,7 +6,18 @@
 }:
 let
   cfg = config.dotfiles.hermesCiNotify;
-  hermes = config.home-manager.users.${config.wsl.defaultUser}.services.hermes-agent.package;
+  desktop = config.home-manager.users.${config.wsl.defaultUser}.services.hermes-agent;
+  hermes = desktop.package;
+  localEnable =
+    unit: description:
+    let
+      marker = "/etc/nixos/${unit}.enable";
+    in
+    lib.mkEnableOption description
+    // {
+      default = builtins.pathExists marker;
+      defaultText = lib.literalExpression "builtins.pathExists ${marker}";
+    };
   route = "/webhooks/ci-notify";
   profile = pkgs.writeText "hermes-ci-notify.json" (
     builtins.toJSON (import ./ci-notify-profile.nix { inherit (cfg) port; })
@@ -59,7 +70,7 @@ let
   serve = pkgs.writeShellApplication {
     name = "hermes-ci-notify-serve";
     runtimeInputs = [
-      pkgs.tailscale
+      config.services.tailscale.package
       pkgs.jq
     ];
     text = ''
@@ -72,8 +83,9 @@ let
 in
 {
   options.dotfiles.hermesCiNotify = {
-    enable = lib.mkEnableOption "the private, notification-only WSL Hermes CI receiver";
-    formatRepair.enable = lib.mkEnableOption "verified single-file Nix formatting PRs on WSL";
+    enable = localEnable "hermes-ci-notify" "the private, notification-only WSL Hermes CI receiver";
+    formatRepair.enable = localEnable "hermes-ci-format-repair" "verified single-file Nix formatting PRs on WSL";
+    desktopWake.enable = localEnable "hermes-ci-desktop-wake" "CI wake-ups for the existing Hermes Desktop routine";
     port = lib.mkOption {
       type = lib.types.port;
       default = 8644;
@@ -136,6 +148,22 @@ in
             TimeoutStartSec = "3min";
           };
         };
+        hermes-ci-desktop-wake = lib.mkIf cfg.desktopWake.enable {
+          description = "Wake the existing Desktop-profile Hermes CI routine";
+          environment.HERMES_HOME = desktop.hermesHome;
+          serviceConfig = {
+            Type = "oneshot";
+            User = config.wsl.defaultUser;
+            ExecStartPre = "${pkgs.coreutils}/bin/sleep 3";
+            ExecStart = "${hermes.hermesVenv}/bin/python3 -B ${./ci-desktop-wake.py}";
+            NoNewPrivileges = true;
+            ProtectSystem = "strict";
+            ReadWritePaths = [ "${desktop.hermesHome}/cron" ];
+            PrivateTmp = true;
+            TimeoutStartSec = "30s";
+            UMask = "0077";
+          };
+        };
         hermes-ci-notify-serve = {
           description = "Private tailnet route to the isolated Hermes CI webhook";
           wantedBy = [ "multi-user.target" ];
@@ -152,6 +180,8 @@ in
             "tailscaled.service"
           ];
           serviceConfig = {
+            # tailscaled can signal readiness before the tailnet is running.
+            ExecStartPre = "${lib.getExe config.services.tailscale.package} wait";
             ExecStart = lib.getExe serve;
             Restart = "always";
             RestartSec = "30s";
@@ -162,6 +192,11 @@ in
         description = "Wake the independent repair worker on a Hermes CI receipt";
         wantedBy = [ "multi-user.target" ];
         pathConfig.PathChanged = "/var/lib/hermes-ci-notify/ci-receipts.sqlite3";
+      };
+      paths.hermes-ci-desktop-wake = lib.mkIf cfg.desktopWake.enable {
+        description = "Wake the regular Hermes routine on CI webhook intake";
+        wantedBy = [ "multi-user.target" ];
+        pathConfig.PathChanged = "/var/lib/hermes-ci-notify/cron/jobs.json";
       };
       timers.hermes-ci-format-repair = lib.mkIf cfg.formatRepair.enable {
         description = "Catch up missed Hermes CI format repairs";
