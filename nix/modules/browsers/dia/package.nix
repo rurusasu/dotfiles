@@ -3,10 +3,18 @@ pkgs.stdenvNoCC.mkDerivation {
   name = "dia-browser";
   src = inputs.dia;
 
-  nativeBuildInputs = [ pkgs.undmg ];
+  nativeBuildInputs = [ pkgs._7zz ];
   dontFixup = true;
 
-  unpackPhase = "undmg $src";
+  # Dia ships a disk image that the HFS-only undmg cannot unpack.
+  unpackPhase = ''
+    7zz x -bso0 -bsp0 -sns- -snld20 "$src" -ir'!Dia.app'
+    # Some images include the volume name as a top-level directory.
+    if [ ! -d Dia.app ]; then
+      mv -- */Dia.app .
+    fi
+    test -d Dia.app/Contents
+  '';
   installPhase = ''
     mkdir -p "$out/Applications"
     cp -R Dia.app "$out/Applications/"
