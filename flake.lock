@@ -52,9 +52,9 @@
     "dia": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-ekrZcZ9rg4kVX3TJf5+RZG2zUp4FfvhQllFKSEWXNVM=",
+        "narHash": "sha256-OITtOFH1po2XJj31Z+WSb9/gSQkCt/0Vy845AydnRL0=",
         "type": "file",
-        "url": "https://releases.diabrowser.com/release/Dia-latest.dmg"
+        "url": "https://releases.diabrowser.com/release/Dia-1.63.0-94068.dmg"
       },
       "original": {
         "type": "file",
@@ -697,7 +697,7 @@
       "locked": {
         "narHash": "sha256-TxXVTdmCayjdF2yyFZKuew+DsxglRSeAlZd8+i280kk=",
         "type": "file",
-        "url": "https://github.com/Niko1221/Strata/releases/latest/download/SHA256SUMS.txt"
+        "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.38/SHA256SUMS.txt"
       },
       "original": {
         "type": "file",
