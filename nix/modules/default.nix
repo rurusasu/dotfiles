@@ -8,6 +8,7 @@
     ./ai_agents/opencode
     ./ai_agents/mcp
     ./ai_agents/pi
+    ./ai_agents/pi-roam
     ./ai_agents/strata
     ./beeper
     ./browsers/chrome
