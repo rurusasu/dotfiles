@@ -3,13 +3,15 @@ pkgs.stdenvNoCC.mkDerivation {
   name = "dia-browser";
   src = inputs.dia;
 
-  nativeBuildInputs = [ pkgs.undmg ];
+  nativeBuildInputs = [ pkgs._7zz ];
   dontFixup = true;
 
-  unpackPhase = "undmg $src";
+  unpackPhase = ''
+    7zz x -bso0 -bsp0 -sns- -snld20 "$src" -ir'!Dia.app'
+  '';
   installPhase = ''
     mkdir -p "$out/Applications"
-    cp -R Dia.app "$out/Applications/"
+    cp -R Dia/Dia.app "$out/Applications/"
   '';
 
   meta = {
