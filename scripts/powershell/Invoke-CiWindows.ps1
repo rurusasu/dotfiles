@@ -151,8 +151,8 @@ if ((Get-Alias grep).Definition -cne 'rg.exe' -or (Get-Alias find).Definition -c
             }
         }
         $managedProfile = Join-Path $env:USERPROFILE 'Documents/PowerShell/Microsoft.PowerShell_profile.ps1'
-        $expectedProfile = Join-Path $source 'chezmoi/Documents/PowerShell/Microsoft.PowerShell_profile.ps1'
-        if ((Get-FileHash -LiteralPath $managedProfile).Hash -cne (Get-FileHash -LiteralPath $expectedProfile).Hash) {
+        Invoke-NativeCommand -Command 'chezmoi' -Arguments @('--source', (Join-Path $source 'chezmoi'), 'verify', $managedProfile) | Out-Host
+        if ($LASTEXITCODE -ne 0) {
             throw 'The activated PowerShell profile differs from the prepared source.'
         }
         $fontDirectory = Join-Path $env:LOCALAPPDATA 'Microsoft/Windows/Fonts/UDEV Gothic NF'

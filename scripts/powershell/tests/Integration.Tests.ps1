@@ -5,9 +5,9 @@ Describe 'Windows environment integration' -Skip:([Environment]::OSVersion.Platf
         $script:repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
     }
 
-    It 'should merge Windows Terminal settings into <Case> through real chezmoi apply and remain idempotent' -ForEach @(
+    It 'should apply Windows Terminal settings and the PowerShell profile to <Case> idempotently' -ForEach @(
         @{ Case = 'a new home'; ExistingSettings = $false }
-        @{ Case = 'existing JSONC settings'; ExistingSettings = $true }
+        @{ Case = 'existing JSONC settings and shell integration'; ExistingSettings = $true }
     ) {
         # Keep the real user's configuration and chezmoi state outside the test.
         $destination = Join-Path $TestDrive 'home'
@@ -22,7 +22,20 @@ Describe 'Windows environment integration' -Skip:([Environment]::OSVersion.Platf
         $fragmentRelative = 'AppData/Local/Microsoft/Windows Terminal/Fragments/dotfiles/theme.json'
         $appearance = Get-Content -LiteralPath (Join-Path $script:repoRoot 'chezmoi/appearance/appearance.json') -Raw | ConvertFrom-Json
         $deployed = Join-Path $destination $terminalRelative
+        $profileRelative = 'Documents/PowerShell/Microsoft.PowerShell_profile.ps1'
+        $deployedProfile = Join-Path $destination $profileRelative
+        $expectedProfile = [IO.File]::ReadAllText((Join-Path $source '.chezmoitemplates/Microsoft.PowerShell_profile.ps1'))
         if ($ExistingSettings) {
+            $integration = @(
+                '# >>> intelligent-terminal shell-integration >>>'
+                '. "$PSScriptRoot\shell-integration_v42.ps1"'
+                '# <<< intelligent-terminal shell-integration <<<'
+                ''
+            ) -join "`r`n"
+            [void][IO.Directory]::CreateDirectory((Split-Path -Parent $deployedProfile))
+            [IO.File]::WriteAllText($deployedProfile, $integration + "# old profile`r`n", [Text.UTF8Encoding]::new($true))
+            $expectedProfile += $integration
+
             [void][IO.Directory]::CreateDirectory((Split-Path -Parent $deployed))
             $existing = @'
 {
@@ -42,7 +55,7 @@ Describe 'Windows environment integration' -Skip:([Environment]::OSVersion.Platf
             [IO.File]::WriteAllText($deployed, $existing, [Text.UTF8Encoding]::new($false))
         }
         $targets = @(
-            'Documents/PowerShell/Microsoft.PowerShell_profile.ps1'
+            ($profileRelative + '.tmpl')
             'AppData/Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState/modify_settings.json'
             ($fragmentRelative + '.tmpl')
         ) | ForEach-Object { Join-Path $source $_ }
@@ -80,6 +93,7 @@ Describe 'Windows environment integration' -Skip:([Environment]::OSVersion.Platf
             $output = @(& $chezmoi @arguments 2>&1)
             $LASTEXITCODE | Should -Be 0 -Because ($output -join [Environment]::NewLine)
             [Convert]::ToBase64String([IO.File]::ReadAllBytes($deployed)) | Should -BeExactly $first
+            [IO.File]::ReadAllText($deployedProfile) | Should -BeExactly $expectedProfile
         }
         finally {
             $env:USERPROFILE = $originalProfile
@@ -137,7 +151,7 @@ New-PSDrive -Name HKCU -PSProvider Registry -Root $RegistryRoot | Out-Null
 
 Describe 'Windows common shell commands' {
     BeforeAll {
-        $script:profilePath = Join-Path $PSScriptRoot '../../../chezmoi/Documents/PowerShell/Microsoft.PowerShell_profile.ps1'
+        $script:profilePath = Join-Path $PSScriptRoot '../../../chezmoi/.chezmoitemplates/Microsoft.PowerShell_profile.ps1'
     }
 
     BeforeEach {
