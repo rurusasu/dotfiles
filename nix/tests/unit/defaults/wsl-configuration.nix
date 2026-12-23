@@ -112,9 +112,6 @@ in
         defaultConfig.home-manager.users.nixos.systemd.user.services.hermes-agent.Service.PrivateTmp;
       noNewPrivileges =
         defaultConfig.home-manager.users.nixos.systemd.user.services.hermes-agent.Service.NoNewPrivileges;
-      hermesBinary =
-        defaultConfig.home-manager.users.nixos.services.hermes-agent.settings.secrets.onepassword.binary_path
-          or null;
     };
     expected = {
       enabled = true;
@@ -122,7 +119,6 @@ in
       setgid = true;
       privateTmp = false;
       noNewPrivileges = false;
-      hermesBinary = "/run/wrappers/bin/op";
     };
   };
 
