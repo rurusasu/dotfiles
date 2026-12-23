@@ -50,6 +50,9 @@ cleanup to Hermes scratch expiration. Do not request recursive deletion.
 When review_merge_readiness is true, also summarize open non-draft PRs by
 rurusasu targeting main. Read their latest exact head SHAs and required checks.
 Distinguish GitHub mergeability from the installed merge script's eligibility.
-It requires APPROVED, CLEAN, both Chezmoi source and Complete, and all required
-checks passing or skipped. An empty review decision means awaiting approval.
-Only the scheduled merge script may request a protected merge.
+It requires CLEAN, both Chezmoi source and Complete, and all required checks
+passing or skipped. It accepts APPROVED. Only when GitHub reports no review
+decision can the repository owner's latest review authorize the current head.
+It must be a visible, unedited COMMENTED review by rurusasu with exactly
+/approve as the review body and the same commit SHA. Never submit that review
+yourself. Only the scheduled merge script may request a protected merge.

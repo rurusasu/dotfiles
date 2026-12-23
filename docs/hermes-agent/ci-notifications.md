@@ -167,8 +167,22 @@ marker to stop it. The agent reports readiness and cannot authorize a merge.
 The script checks the GitHub login and account ID of the PR author twice.
 Any branch in this repository can qualify if `rurusasu` opened the PR against
 `main`. Drafts, forks and PRs from other accounts are ineligible. GitHub must
-report an approved review and a clean merge state. Both `Chezmoi source` and
-`Complete` must be present. Every required check must pass or be skipped.
+report a clean merge state. Resolve all review threads. Both `Chezmoi source`
+and `Complete` must be present. Every required check must pass or be skipped.
+
+Hermes accepts GitHub's `APPROVED` decision. When GitHub reports no review
+decision, the repository owner can authorize Hermes to merge the current commit.
+
+1. Sign in as `rurusasu` and open **Files changed** on the PR.
+2. Select **Review changes** and enter only `/approve` in the review summary.
+3. Select **Comment** and then **Submit review**.
+
+Hermes checks the owner's account ID and latest review again before merging.
+The review must be visible, unedited and tied to the current head SHA. After
+a new push, review the new commit and submit `/approve` again. A later owner
+review replaces the previous one. A comment on the **Conversation** tab has
+no effect. This command cannot satisfy a required GitHub approval or override
+a request for changes.
 
 For a generated replacement PR, the original PR must also belong to `rurusasu`
 and remain open at the replacement commit's parent SHA. The script rechecks
