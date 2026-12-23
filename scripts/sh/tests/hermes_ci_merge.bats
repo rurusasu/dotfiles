@@ -1,8 +1,9 @@
 #!/usr/bin/env bats
 
-@test "Hermes merges only an unchanged PR by the owner, including ordinary branches" {
+setup() {
   export PATH="$BATS_TEST_TMPDIR:$PATH" MERGES="$BATS_TEST_TMPDIR/merges"
   export HEAD_SHA=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  script="$BATS_TEST_DIRNAME/../../../nix/modules/ai_agents/hermes/ci-pr-merge.sh"
   cat >"$BATS_TEST_TMPDIR/gh" <<'STUB'
 #!/usr/bin/env bash
 set -eu
@@ -10,12 +11,20 @@ pr() {
   jq -nc --argjson number "$1" --arg id "$2" --arg sha "$HEAD_SHA" '{
     number:$number, author:{id:$id,login:"rurusasu",is_bot:false},
     state:"OPEN", baseRefName:"main", headRefName:"feature/work", headRefOid:$sha,
-    isCrossRepository:false, isDraft:false, reviewDecision:"APPROVED", mergeStateStatus:"CLEAN"
+    isCrossRepository:false, isDraft:false, reviewDecision:env.DECISION, mergeStateStatus:"CLEAN"
   }'
 }
 owner=MDQ6VXNlcjM2ODc1NzQ0
 case "$1 $2" in
-  "pr list") { pr 1 other; pr 2 "$owner"; pr 3 "$owner"; pr 4 "$owner"; } | jq -s . ;;
+  "pr list")
+    {
+      if [[ "$DECISION" == APPROVED ]]; then pr 1 other; pr 2 "$owner"; pr 3 "$owner"; fi
+      pr 4 "$owner"
+    } | jq -s . ;;
+  "api graphql")
+    jq -nc --arg owner "$owner" --argjson review "$REVIEW" '{
+      data:{repository:{owner:{id:$owner},pullRequest:{reviews:{nodes:[$review]}}}}
+    }' ;;
   "pr checks") echo '[{"name":"Complete","bucket":"pass"},{"name":"Chezmoi source","bucket":"pass"}]' ;;
   "pr view")
     case "$3" in
@@ -31,6 +40,28 @@ case "$1 $2" in
 esac
 STUB
   chmod +x "$BATS_TEST_TMPDIR/gh"
-  bash "$BATS_TEST_DIRNAME/../../../nix/modules/ai_agents/hermes/ci-pr-merge.sh"
+}
+
+@test "Hermes merges only an unchanged PR by the owner, including ordinary branches" {
+  DECISION=APPROVED bash "$script"
+  [ "$(cat "$MERGES")" = "4 $HEAD_SHA" ]
+}
+
+@test "Only an explicit owner review on the current head can substitute for an empty decision" {
+  local review
+  review=$(jq -nc --arg sha "$HEAD_SHA" '{
+    author:{id:"MDQ6VXNlcjM2ODc1NzQ0",login:"rurusasu"}, authorAssociation:"OWNER",
+    state:"COMMENTED", body:"/approve", commit:{oid:$sha},
+    submittedAt:"2026-12-23T00:00:00Z", lastEditedAt:null, isMinimized:false
+  }')
+  export DECISION=""
+  for change in '.author.id = "other"' '.commit.oid = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"' \
+    '.body = "Looks good"' '.lastEditedAt = .submittedAt'; do
+    REVIEW=$(jq -c "$change" <<<"$review") bash "$script"
+    [ ! -e "$MERGES" ]
+  done
+  DECISION=CHANGES_REQUESTED REVIEW="$review" bash "$script"
+  [ ! -e "$MERGES" ]
+  REVIEW="$review" bash "$script"
   [ "$(cat "$MERGES")" = "4 $HEAD_SHA" ]
 }

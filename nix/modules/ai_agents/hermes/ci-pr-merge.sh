@@ -8,6 +8,32 @@ owner=rurusasu
 owner_id=MDQ6VXNlcjM2ODc1NzQ0
 fields=number,author,headRefOid,headRefName,baseRefName,state,isCrossRepository,isDraft,reviewDecision,mergeStateStatus
 
+# GitHub does not let authors approve their own PR. Only the owner's latest
+# unedited review can authorize this head (ASVS 8.2.1, 8.2.2).
+owner_approval() {
+  # shellcheck disable=SC2016 # GitHub binds the GraphQL variables.
+  gh api graphql -F number="$1" -f owner="$owner" -f name="${repo#*/}" -f query='
+    query($owner: String!, $name: String!, $number: Int!) {
+      repository(owner: $owner, name: $name) {
+        owner { id }
+        pullRequest(number: $number) {
+          reviews(author: $owner, last: 1) {
+            nodes {
+              author { login ... on User { id } }
+              authorAssociation state body submittedAt lastEditedAt isMinimized commit { oid }
+            }
+          }
+        }
+      }
+    }' | jq -r --arg id "$owner_id" --arg owner "$owner" --arg head "$2" '
+      select(.errors == null) | .data.repository | select(.owner.id == $id)
+      | .pullRequest.reviews.nodes[0]
+      | .author.id == $id and .author.login == $owner and .authorAssociation == "OWNER" and
+        .state == "COMMENTED" and .submittedAt != null and .isMinimized == false and
+        has("lastEditedAt") and .lastEditedAt == null and .body == "/approve" and .commit.oid == $head
+    '
+}
+
 # Check the pinned GitHub account on both the initial list and the final read.
 eligible_prs() {
   jq -r --arg id "$owner_id" --arg owner "$owner" '
@@ -15,10 +41,16 @@ eligible_prs() {
       .author.id == $id and .author.login == $owner and .author.is_bot == false and
       .state == "OPEN" and .baseRefName == "main" and
       .isCrossRepository == false and .isDraft == false and
-      .reviewDecision == "APPROVED" and .mergeStateStatus == "CLEAN" and
+      (.reviewDecision == "APPROVED" or .reviewDecision == "") and .mergeStateStatus == "CLEAN" and
       (.headRefOid | test("^[0-9a-f]{40}$"))
-    ) | [.number, .headRefOid, .headRefName] | @tsv
-  '
+    ) | [.number, .headRefOid, .headRefName, .reviewDecision] | @tsv
+  ' | while IFS=$'\t' read -r number sha branch decision; do
+    if [[ "$decision" == "" ]]; then
+      approved=$(owner_approval "$number" "$sha") || return 1
+      [[ "$approved" == true ]] || continue
+    fi
+    printf '%s\t%s\t%s\n' "$number" "$sha" "$branch"
+  done
 }
 
 rows=$(gh pr list --repo "$repo" --author "$owner" --base main --state open --limit 50 --json "$fields" | eligible_prs)
