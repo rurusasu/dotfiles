@@ -133,14 +133,13 @@ in
         # Preserve application settings and project trust in a writable user file.
         mutableSettings = true;
         settings = {
-          model = "gpt-6.2-sol";
+          model = "gpt-6.3-astra";
           model_reasoning_effort = "ultra";
           plan_mode_reasoning_effort = "ultra";
           model_reasoning_summary = "auto";
           model_verbosity = "low";
-          approval_policy = if pkgs.stdenv.hostPlatform.isDarwin then "never" else "on-request";
-          default_permissions =
-            if pkgs.stdenv.hostPlatform.isDarwin then ":danger-full-access" else ":workspace";
+          approval_policy = "never";
+          default_permissions = ":danger-full-access";
           web_search = "live";
           features = {
             # The app-bundled CLI lacks the complete package layout required by

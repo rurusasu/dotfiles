@@ -22,7 +22,7 @@ nix/modules/ai_agents/
 同梱ツールの配置先も標準 `home.sessionPath` へ登録します。
 `nix/home/<platform>.nix` は Darwin / native・standalone Linux で `programs.chatgpt.enable`、
 WSL では `programs.codex.enable` を指定します。ChatGPT の有効化は同梱 Codex も有効にし、WSL には Linux GUI を導入しません。
-Codex と ChatGPT Work の既定モデルは `gpt-6.2-sol`、通常・plan の reasoning effort は `ultra` です。
+Codex と ChatGPT Work の既定モデルは `gpt-6.3-astra`、通常・plan の reasoning effort は `ultra` です。
 Pi は独立した `programs.pi-coding-agent.enable` で有効化し、既定の coding engine にローカル Strata を使います。
 `nix/modules/ai_agents/pi/default.nix` が provider `strata`、モデル `qwen3.8-flash-next-q2_0`、
 接続先 `http://127.0.0.1:8080/v1`、thinking level `off` を管理します。
@@ -44,8 +44,9 @@ Home Manager と同じ方法でコピーしたアプリの署名・アプリの�
 Linux の実行依存 `bubblewrap` は同じ module が導入します。
 Codex Security 用の `CODEX_MCP_NODE_PATH` は同じ ChatGPT package の
 `cua_node/bin/node` を参照します。Node を別の `home.packages` 項目として追加しません。
-Codex の既定権限は `:workspace`、承認方針は `on-request` です。
-作業領域外への操作は、そのセッションで必要な範囲を確認して許可します。
+macOS・Linux・WSL の Codex は既定で [Full Access](https://learn.chatgpt.com/docs/permissions)
+（`default_permissions = ":danger-full-access"`、`approval_policy = "never"`）を使います。
+Codex はコマンドの実行前に承認を求めず、実行ユーザーの権限で作業領域外のファイルやネットワークにもアクセスできます。
 Darwin は公式 launcher の `Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex`、
 Linux は `lib/chatgpt/resources/codex` を使います。
 

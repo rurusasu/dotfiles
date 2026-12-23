@@ -19,6 +19,10 @@ hermes -p rick secrets onepassword status
 読み取りに失敗した場合は、`op` のサインイン状態と対象項目の権限を確認してください。
 WSL も Nix の Linux ネイティブ `op` と Linux 版 1Password を使います。
 Windows の `op.exe` へ転送する `~/.local/bin/op` は配布しません。
+WSL の Hermes では、標準入力が端末でない場合に限り `OP_LOAD_DESKTOP_APP_SETTINGS=false` を指定します。
+定期ジョブは 1Password の認証画面を開きません。バックグラウンドで秘密情報を取得するには、
+Hermes の `.op.env` に設定したサービスアカウントなど、対話不要の認証手段が必要です。
+端末からの `op` と SSH agent の設定は変わりません。
 Grok の X Search には `op://openclaw/xAI-Grok-Twitter/console/apikey` の読み取り権限が必要です。
 
 ## Pipedream MCP の認証

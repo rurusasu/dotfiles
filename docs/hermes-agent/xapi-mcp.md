@@ -47,8 +47,10 @@ authentication and MCP use the same Linux root cache. Initial interactive
 `hermes:xapi:auth` / `setup` use Linux-native `op` on WSL to populate
 the root `.op.env` Service Account cache. The running service always selects
 Nix's native `op` on every OS and reads 1Password items with the cached
-`OP_SERVICE_ACCOUNT_TOKEN`; Windows PATH and interop are not needed by the
-service. Named Hermes profiles
+`OP_SERVICE_ACCOUNT_TOKEN`. The service disables desktop authentication prompts.
+On Linux and WSL, systemd skips startup when the root `.op.env` file is missing
+or empty. Run `task hermes:xapi:setup` to initialize the cache and start the service.
+Named Hermes profiles
 need a gateway reference or the following adapter in their own Git source; root MCP
 settings are not inherited. An HTTP URL without authentication no longer grants access.
 

@@ -13,6 +13,13 @@ let
   hermesApp = hermesProgram.package.hermesApp or null;
   hermesAppLink = "Applications/Hermes Agent.app";
   secretReferences = config.dotfiles.onePassword.secrets.references;
+  # Cron workers rebuild their environment from the profile before calling op.
+  wslOp = pkgs.writeShellScript "hermes-op" ''
+    if [[ ! -t 0 ]]; then
+      export OP_LOAD_DESKTOP_APP_SETTINGS=false
+    fi
+    exec /run/wrappers/bin/op "$@"
+  '';
 in
 {
   imports = [ inputs.hermes-agent.homeManagerModules.default ];
@@ -50,7 +57,8 @@ in
         && config.services.hermes-agent.enable
       )
       {
-        services.hermes-agent.settings.secrets.onepassword.binary_path = "/run/wrappers/bin/op";
+        services.hermes-agent.settings.secrets.onepassword.binary_path =
+          if platform == "wsl" then "${wslOp}" else "/run/wrappers/bin/op";
         systemd.user.services =
           lib.optionalAttrs config.services.hermes-agent.gateway.enable {
             hermes-agent.Service = {

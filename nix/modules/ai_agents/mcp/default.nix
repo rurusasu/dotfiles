@@ -46,6 +46,7 @@ let
         HERMES_DATA_DIR = hermesHome;
         DOTFILES_HERMES_OP_EXECUTABLE = lib.getExe pkgs._1password-cli;
         DOTFILES_MCP_ONEPASSWORD_CONFIG = referenceCatalog;
+        OP_LOAD_DESKTOP_APP_SETTINGS = "false";
       };
     };
   };
@@ -140,6 +141,7 @@ in
       systemd.user.services = lib.mkIf pkgs.stdenv.hostPlatform.isLinux (
         lib.mapAttrs (name: service: {
           Unit.Description = "Shared ${name} server";
+          Unit.ConditionFileNotEmpty = lib.mkIf (name == "mcp-xapi") "${hermesHome}/.op.env";
           Service = {
             ExecStart = lib.escapeShellArgs service.command;
             Environment = lib.mapAttrsToList (name: value: "${name}=${value}") service.environment;
