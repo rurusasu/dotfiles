@@ -100,20 +100,17 @@ Linux / WSL はユーザー用ソケット、macOS は Home Manager の標準 Po
 `lazydocker` はその API に接続します。Compose は `podman compose` で実行します。
 1Password の環境変数は Home Manager が管理します。
 
-macOS / Linux の初回導入には [Lix installer](https://lix.systems/install/) を使います。
+macOS / Linux で Nix が未導入の場合は、[公式の Nix Installer](https://nix.dev/install-nix) を使います。
 macOS / NixOS / WSL の `nix.package` と standalone Home Manager の CLI・GC は
-`pkgs.lixPackageSets.stable.lix` に統一します。既存のシステム管理下の Nix は
-nix-darwin / NixOS の反映で Lix に切り替わります。
-nix-darwin がシステムと Nix 管理のアプリを反映します。
-macOS では WSL や NixOS を導入しません。
+`pkgs.nixVersions.latest` に統一します。具体的なバージョンは `flake.lock` の nixpkgs で決まります。
+macOS のアプリを GC で削除する際の[権限エラーを修正した Nix 2.36](https://nix.dev/manual/nix/2.36/release-notes/rl-2.36.html) 以降を使います。
+既存の環境では nix-darwin / NixOS の反映で CLI と daemon が切り替わります。
+standalone Home Manager は CLI を切り替え、既存の daemon は従来の導入方法で管理します。
 
-macOS では `darwin-uninstaller` を有効にします。
-Lix installer で新規導入した macOS / Linux では `/nix/lix-installer` と receipt が保持され、
-[installer の uninstall](https://git.lix.systems/lix-project/lix-installer#uninstalling) を利用できます。
-アンインストールは Nix 環境を削除するため、実行前に必要な設定・データを退避してください。
-macOS では nix-darwin を先に解除します。NixOS / WSL は OS が Nix を管理するため、
-Lix installer のアンインストール対象ではありません。
-既存の standalone Linux では Home Manager が CLI を切り替え、既存 daemon は元の導入方法で管理します。
+macOS では nix-darwin がシステムと Nix 管理のアプリを反映します。
+アンインストール時は先に `darwin-uninstaller` で nix-darwin を解除します。
+Nix 環境を削除する場合は必要な設定・データを退避し、[導入方法に対応する手順](https://nix.dev/manual/nix/stable/installation/uninstall.html)を使います。
+NixOS / WSL は OS が Nix を管理するため、Nix Installer のアンインストール対象外です。
 
 macOS / Linux 構成では、`nix/modules/ai_agents/hermes/` が upstream の Home Manager
 module を使い、Hermes CLI・Desktop・native gateway の導入と設定を管理します。Linux は native NixOS、WSLg、standalone Home Manager で利用できます。
@@ -172,7 +169,7 @@ cd dotfiles
 ```
 
 - NixOS: `nixos-rebuild switch` に Home Manager と Podman の OS 基盤を含めます。
-- その他の Linux（Ubuntu / Debian など）: Lix を必要に応じて導入し、Home Manager を適用します。初回の Lix installer は管理者権限で daemon・ビルド用アカウントを構成します。その後の Home Manager は Podman API を含むユーザー環境を管理します。Rootless Podman に必要な subordinate UID/GID と user namespace はホスト側で用意します。
+- その他の Linux（Ubuntu / Debian など）: Nix を必要に応じて導入し、Home Manager を適用します。初回の Nix Installer は管理者権限で daemon・ビルド用アカウントを構成します。その後の Home Manager は Podman API を含むユーザー環境を管理します。Rootless Podman に必要な subordinate UID/GID と user namespace はホスト側で用意します。
 
 native NixOS 構成は `/etc/nixos/hardware-configuration.nix` がある場合だけ公開します。ユーザー名は `nix/home/settings.nix`、各 stateVersion は `flake.nix` で管理します。
 

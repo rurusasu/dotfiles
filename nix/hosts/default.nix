@@ -8,7 +8,7 @@
 }:
 let
   nixSettings = import ../modules/nix/settings.nix;
-  nixPackage = pkgs.lixPackageSets.stable.lix;
+  nixPackage = pkgs.nixVersions.latest;
 in
 {
   time.timeZone = "Asia/Tokyo";

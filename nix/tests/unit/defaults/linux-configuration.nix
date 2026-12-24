@@ -18,8 +18,8 @@ let
     ;
 in
 {
-  testNativeLinuxUsesStableLix = {
-    expr = config.nix.package == pkgs.lixPackageSets.stable.lix;
+  testNativeLinuxUsesUpstreamNix = {
+    expr = config.nix.package == pkgs.nixVersions.latest;
     expected = true;
   };
 

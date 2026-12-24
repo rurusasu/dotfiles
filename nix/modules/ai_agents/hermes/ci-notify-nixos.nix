@@ -59,7 +59,7 @@ let
     name = "hermes-ci-format-repair";
     runtimeInputs = with pkgs; [
       gh
-      lix
+      config.nix.package
       nixfmt
       python3
     ];

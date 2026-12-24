@@ -61,7 +61,7 @@ def format_bytes(original):
         return None
     if fixed != command(["nixfmt", "-"], fixed):
         return None
-    # Lix parses the input to a canonical AST without evaluating the expression.
+    # Nix parses the input to a canonical AST without evaluating the expression.
     before = command(["nix-instantiate", "--parse", "-"], original)
     after = command(["nix-instantiate", "--parse", "-"], fixed)
     return fixed if before == after else None
