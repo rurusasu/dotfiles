@@ -9,7 +9,7 @@
 let
   settings = import ./settings.nix;
   nixSettings = import ../modules/nix/settings.nix;
-  nixPackage = pkgs.lixPackageSets.stable.lix;
+  nixPackage = pkgs.nixVersions.latest;
 in
 {
   imports = [

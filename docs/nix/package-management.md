@@ -6,7 +6,7 @@ Unix のアプリ本体は、共通の `nixpkgs` から取得することを原�
 
 Linux / Darwin 共通の入力には `nixpkgs-unstable` を使い、検証する revision を `flake.lock` に固定します。
 
-Nix / Lix は `accept-flake-config = false` とし、flake の `nixConfig` は確認なしで拒否します。Numtide / Hermes のキャッシュと署名鍵は `nix/modules/nix/settings.nix` に明示し、OS 統合環境では hosts がシステムの nix.conf、standalone では home がユーザーの nix.conf を管理します。通常の `nix flake update` で承認待ちを発生させません。
+Nix は `accept-flake-config = false` とし、flake の `nixConfig` は確認なしで拒否します。Numtide / Hermes のキャッシュと署名鍵は `nix/modules/nix/settings.nix` に明示し、OS 統合環境では hosts がシステムの nix.conf、standalone では home がユーザーの nix.conf を管理します。通常の `nix flake update` で承認待ちを発生させません。
 Darwin の標準依存まで利用するため、Linux 向けの `nixos-unstable` だけを基準にしません（[公式のチャネル選択](https://nix.dev/concepts/faq.html#rolling)）。
 キャッシュがない revision では .NET SDK や Swift / LLDB の bootstrap に数時間かかる場合があります。
 更新した lock は両 OS の producer build と E2E で検証してから反映します。

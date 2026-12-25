@@ -129,7 +129,7 @@ def path_metadata(paths: list[str]) -> dict[str, dict]:
         capture_output=True, text=True, check=True,
     )
     metadata = json.loads(result.stdout)
-    # Nix returns a path-keyed object; Lix returns a list of path records.
+    # Normalize both path-info JSON formats before validating the metadata.
     if isinstance(metadata, dict):
         records = {path: {**entry, "path": path} for path, entry in metadata.items()}
     else:

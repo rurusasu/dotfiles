@@ -83,8 +83,8 @@ in
       };
     };
 
-  testWslUsesStableLix = {
-    expr = defaultConfig.nix.package == mkWsl.pkgs.lixPackageSets.stable.lix;
+  testWslUsesUpstreamNix = {
+    expr = defaultConfig.nix.package == mkWsl.pkgs.nixVersions.latest;
     expected = true;
   };
 

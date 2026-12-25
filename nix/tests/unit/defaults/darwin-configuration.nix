@@ -32,8 +32,8 @@ let
   hasPrefix = prefix: value: builtins.match "${prefix}.*" value != null;
 in
 {
-  testDarwinUsesStableLix = {
-    expr = defaultConfig.nix.package == defaultSystem.pkgs.lixPackageSets.stable.lix;
+  testDarwinUsesUpstreamNix = {
+    expr = defaultConfig.nix.package == defaultSystem.pkgs.nixVersions.latest;
     expected = true;
   };
 

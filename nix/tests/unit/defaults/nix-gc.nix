@@ -25,10 +25,10 @@ let
 
 in
 {
-  testStandaloneHomesInstallStableLixAndUseItForGarbageCollection = {
+  testStandaloneHomesInstallUpstreamNix = {
     expr = map (home: {
-      selected = home.config.nix.package == home.pkgs.lixPackageSets.stable.lix;
-      installed = builtins.elem home.pkgs.lixPackageSets.stable.lix home.config.home.packages;
+      selected = home.config.nix.package == home.pkgs.nixVersions.latest;
+      installed = builtins.elem home.pkgs.nixVersions.latest home.config.home.packages;
     }) homes;
     expected = map (_: {
       selected = true;

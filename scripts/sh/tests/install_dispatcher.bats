@@ -113,14 +113,14 @@ EOF
   grep -q '^target=install-macos.sh args=--example$' "$DISPATCH_LOG"
 }
 
-@test "missing Nix bootstraps with Lix and activates its profile with nounset restored" {
+@test "missing Nix bootstraps with upstream Nix and activates its profile with nounset restored" {
   write_uname_stub
   write_dispatch_repo
   write_nix_profile_fixture
   export TEST_UNAME_S=Linux TEST_UNAME_M=x86_64
   cat >"$TEST_BIN/curl" <<'EOF'
 #!/usr/bin/env bash
-[[ "$*" == '-fsSL https://install.lix.systems/lix' ]] || exit 93
+[[ "$*" == '-fsSL https://channels.nixos.org/nix-latest/nix-installer' ]] || exit 93
 cat <<'INSTALLER'
 [ "$*" = 'install --no-confirm' ] || exit 94
 cp "$TEST_NIX_PROFILE_FIXTURE" "$TEST_NIX_DAEMON_PROFILE"

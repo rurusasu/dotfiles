@@ -51,7 +51,7 @@ load_nix() {
 }
 
 if ! load_nix; then
-  curl -fsSL https://install.lix.systems/lix | sh -s -- install --no-confirm
+  curl -fsSL https://channels.nixos.org/nix-latest/nix-installer | sh -s -- install --no-confirm
   load_nix || {
     printf 'Nix is unavailable after installation.\n' >&2
     exit 1
