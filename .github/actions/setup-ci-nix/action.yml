@@ -19,10 +19,9 @@ runs:
         github_access_token: ${{ inputs.github-token }}
         # Configure daemon fetches and keep room for active builds and artifacts.
         extra_nix_config: |
-          extra-experimental-features = nix-command flakes configurable-impure-env
+          extra-experimental-features = nix-command flakes
           filetransfer-retry-delay = 5000
           filetransfer-retry-delay-rate-limited = 30000
-          impure-env = NIX_CURL_FLAGS=--retry-delay=15
           max-jobs = 2
           cores = 2
           auto-optimise-store = true
