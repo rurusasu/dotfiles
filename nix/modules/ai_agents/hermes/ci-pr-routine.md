@@ -14,9 +14,7 @@ pipe gh api --allow-escape-sequences through a control-character filter and
 select only diagnostic lines. Job 0 means the workflow failed before a job
 was available. Identify the cause and check whether a repository change can
 address it, including when an external service fails. Implement a focused fix
-and validate it with safe local checks. Do not wait for
-the workflow to finish. If repair_pr already exists, inspect its coverage and
-avoid publishing a duplicate. Its own failed jobs are handled like any others.
+and validate it with safe local checks. Do not wait for the workflow to finish.
 
 Use the installed helper with the five values from a current failed job.
 Run this from the regular profile. The prepare command prints a fresh directory.
@@ -28,24 +26,20 @@ Replace the uppercase placeholders below with the actual values.
 Edit files only in that directory. Inspect the staged diff and check syntax
 using trusted tools without loading project code or configuration. Never stage
 logs or secrets. When publish is true and the evidence supports the repair,
-publish a replacement PR immediately in this same run. The user has authorized
-this specific publication. Use the same five values and directory.
+apply the repair directly to the failing PR's head branch through the helper.
+Use the same five values and directory. Never create another branch or PR.
 
     git -C "$root" add -A -- PATHS
     git -C "$root" diff --cached --check
     git -C "$root" diff --cached --binary --no-ext-diff --no-textconv | bash "$helper" publish PR HEAD RUN ATTEMPT JOB
 
-If a previous publication left a branch without a PR, inspect its commit at
-hermes/ci-pr-PR-FIRST16 (PR number and first 16 source SHA characters). Verify
-its only parent is HEAD. Review and validate that exact diff and resubmit it
-through the helper to resume. Never overwrite an existing branch.
-
-Only this helper may publish. Never push, update or close the source PR, approve,
-merge, retry jobs or write through other tools. Stop on stale input or denied
-access. Report concrete blockers when no justified patch is possible. Continue
-with the remaining PRs. Report the cause, changed files, validation, source SHA
-and any repair PR link locally. Do not include raw CI logs. Leave checkout
-cleanup to Hermes scratch expiration. Do not request recursive deletion.
+Only this helper may update the source branch. Never push manually, force an
+update, write to main, close a PR, approve, merge, retry jobs or write through
+other tools. Stop on stale input or denied access. Report concrete blockers
+when no justified patch is possible. Continue with the remaining PRs. Report
+the cause, changed files, validation, PR number and old and new head SHAs
+locally. Do not include raw CI logs. Leave checkout cleanup to Hermes scratch
+expiration. Do not request recursive deletion.
 
 When review_merge_readiness is true, also summarize open non-draft PRs by
 rurusasu targeting main. Read their latest exact head SHAs and required checks.

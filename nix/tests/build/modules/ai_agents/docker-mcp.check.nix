@@ -2,10 +2,15 @@
   inputs,
   pkgs,
   code,
+  fixtures,
 }:
+let
+  inherit (pkgs.stdenv.hostPlatform) system;
+in
 {
   docker-mcp =
     let
+      pkgs = fixtures.mkPkgs system;
       package = (code.nix.modules.ai_agents.mcp-packages { inherit inputs pkgs; }).docker-mcp;
       runtime = code.nix.modules.podman.runtime { inherit pkgs; };
     in

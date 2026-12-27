@@ -79,10 +79,7 @@ in
       platform = "darwin";
     };
     modules = [
-      {
-        nixpkgs.pkgs = mkPkgs "aarch64-darwin";
-        system.primaryUser = "test-user";
-      }
+      { system.primaryUser = "test-user"; }
       code.nix.hosts.default
     ];
   };
