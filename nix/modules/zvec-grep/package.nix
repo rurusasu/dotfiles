@@ -1,4 +1,5 @@
 {
+  inputs,
   lib,
   stdenv,
   fetchurl,
@@ -7,24 +8,19 @@
 let
   inherit (stdenv.hostPlatform) isLinux system;
   sources = {
-    x86_64-linux = {
-      platform = "linux-x64-gnu";
-      hash = "sha256-bNqxaSvSDh5Qd5f9ermCRNZ/DsofshVi7m5+zWJFVmU=";
-    };
-    aarch64-linux = {
-      platform = "linux-arm64-gnu";
-      hash = "sha256-zngeqsOPSjP21i0UMtG2pjsdUQt2kxgc1YrKLtuyhHM=";
-    };
+    x86_64-linux = inputs.zvec-grep-linux-x64;
+    aarch64-linux = inputs.zvec-grep-linux-arm64;
+    aarch64-darwin = inputs.zvec-grep-darwin-arm64;
   };
-  source = sources.${system};
+  release = builtins.fromJSON (builtins.readFile sources.${system});
 in
-stdenv.mkDerivation (finalAttrs: {
+stdenv.mkDerivation {
   pname = "zvec-grep";
-  version = "0.3.1";
+  inherit (release) version;
 
   src = fetchurl {
-    url = "https://registry.npmjs.org/@zvec/zvec-grep-${source.platform}/-/zvec-grep-${source.platform}-${finalAttrs.version}.tgz";
-    inherit (source) hash;
+    url = release.dist.tarball;
+    hash = release.dist.integrity;
   };
 
   nativeBuildInputs = lib.optional isLinux autoPatchelfHook;
@@ -47,4 +43,4 @@ stdenv.mkDerivation (finalAttrs: {
     mainProgram = "zg";
     platforms = builtins.attrNames sources;
   };
-})
+}

@@ -1,14 +1,22 @@
-{ pkgs }:
+{ inputs, pkgs }:
 let
   appName = "Hermes Agent.app";
+  release = builtins.fromJSON (builtins.readFile inputs.hermes-desktop);
+  asset =
+    pkgs.lib.findSingle
+      (
+        file: pkgs.lib.hasSuffix "-mac-arm64.dmg" file.path && pkgs.lib.hasPrefix "HermesBundled-" file.path
+      )
+      (throw "Hermes release is missing the Apple Silicon DMG")
+      (throw "Hermes release has multiple Apple Silicon DMGs")
+      release.files;
 in
 pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "hermes-agent-bundled";
-  version = "1.0.8";
+  version = pkgs.lib.removePrefix "v" release.tag;
 
   src = pkgs.fetchurl {
-    url = "https://hermes-assets.nousresearch.com/releases/tag/rc.1-v${finalAttrs.version}/HermesBundled-${finalAttrs.version}-mac-arm64.dmg";
-    hash = "sha256-vrLzjyYW90nLwApGoFbKIHFGqapIYHF1+lzWvlyiL40=";
+    inherit (asset) url sha256;
   };
 
   outputs = [

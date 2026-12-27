@@ -37,7 +37,7 @@ in
     }
     (lib.mkIf isDarwin {
       services.hermes-agent = {
-        package = lib.mkDefault (import ./package-darwin.nix { inherit pkgs; });
+        package = lib.mkDefault (import ./package-darwin.nix { inherit inputs pkgs; });
         settings.secrets.onepassword.binary_path = lib.getExe pkgs._1password-cli;
       };
     })

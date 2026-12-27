@@ -19,7 +19,6 @@ in
     ../../modules/google-drive
     ../../modules/ssh/darwin.nix
     ../../modules/tailscale/darwin.nix
-    ../../modules/zvec-grep/darwin.nix
     inputs.home-manager.darwinModules.home-manager
   ];
   system = {
@@ -40,15 +39,6 @@ in
     defaults.loginwindow = {
       GuestEnabled = false;
       SHOWFULLNAME = false;
-    };
-  };
-  environment.systemPath = [ "${config.homebrew.prefix}/bin" ];
-  homebrew = {
-    enable = true;
-    greedyCasks = true;
-    onActivation = {
-      autoUpdate = true;
-      upgrade = true;
     };
   };
   nix = {

@@ -4,7 +4,7 @@
 
 Unix のアプリ本体は、共通の `nixpkgs` から取得することを原則とします。Home Manager で設定・連携も管理するアプリは標準の `programs.<name>.enable` と package 既定値を優先し、設定をユーザーが管理するアプリや標準 module のないアプリは `pkgs.<name>` を導入します。追加 flake や独自のダウンロード定義は、対象 OS の nixpkgs に同じアプリがない場合に限定します。
 
-Linux / Darwin 共通の入力には `nixpkgs-unstable` を使い、検証する revision を `flake.lock` に固定します。
+Linux / Darwin で使うツールの版は `flake.lock` で一元管理します。共通の `nixpkgs-unstable` を更新すると、そこから導入するツールも一緒に更新されます。上流の修正を先に取り込んでいる場合、`task update` は同じチャネルが追いつくまで新しい方の nixpkgs revision を維持します。外部配布物は flake input にし、アプリの module には固定の版番号や特定バージョン向けの分岐を書きません。
 
 Nix は `accept-flake-config = false` とし、flake の `nixConfig` は確認なしで拒否します。Numtide / Hermes のキャッシュと署名鍵は `nix/modules/nix/settings.nix` に明示し、OS 統合環境では hosts がシステムの nix.conf、standalone では home がユーザーの nix.conf を管理します。通常の `nix flake update` で承認待ちを発生させません。
 Darwin の標準依存まで利用するため、Linux 向けの `nixos-unstable` だけを基準にしません（[公式のチャネル選択](https://nix.dev/concepts/faq.html#rolling)）。
@@ -17,7 +17,7 @@ Darwin の標準依存まで利用するため、Linux 向けの `nixos-unstable
 
 Hermes は同梱 Python を使い、プロジェクト依存は `uv` で管理します。必要なプロジェクトでは uv を別途用意し、Python interpreter は直接 `home.packages` に追加しません。X API 同期の公開コマンドは `uv run --no-project --managed-python` を使い、Python の選択も uv に任せます。Nix 内部専用の Python 依存は各 module が管理します。
 
-Linux と WSL の Hermes は `task update` で公式 flake の安定版を更新し、`flake.lock` に記録します。macOS は公式 DMG をバージョン付き URL と SHA-256 で固定し、Desktop・CLI・ゲートウェイが同梱の Agent と Python を使います。[Hermes の導入と更新](../hermes-agent/desktop.md)
+Hermes は公式の安定版 manifest を使い、Linux / WSL 用の Git revision と macOS 用の版付き manifest を同じ更新で固定します。macOS の Desktop・CLI・ゲートウェイは DMG 同梱の Agent と Python を使います。[Hermes の導入と更新](../hermes-agent/desktop.md)
 
 PowerShell は `nix/modules/shells/powershell/` が所有し、`programs.powershell.enable` はユーザー指定により全 OS 共通で既定有効です。Neovim の PowerShell Editor Services も同じ有効化に従います。CI 用シェルは独立して PowerShell の検査・整形依存を用意します。ローカルの treefmt / pre-commit は PowerShell を処理しません。
 
@@ -28,7 +28,6 @@ Windows の導入情報は `chezmoi/winget/packages.json` を直接管理しま�
 明示的な CLI 例外として、Windows PowerShell 用の Superfile (`spf`) も WinGet で導入します。
 WSL の Superfile は Home Manager が導入・設定を管理します。
 OpenCode と Pi coding agent は `nix/modules/ai_agents/` の各 module が導入と設定を管理します。
-nixpkgs の opencode 2.2.5 は bun 1.4.4 の libc filter で fixed-output hash が Linux と Darwin で変わるため、`nix/modules/ai_agents/opencode/package.nix` で `--libc="*"` と単一 hash に補正しています。上流の修正が入ったら override を削除します（[NixOS/nixpkgs#582673](https://github.com/NixOS/nixpkgs/issues/582673)）。
 
 フォントパッケージと fontconfig 設定の値は `nix/modules/fonts/settings.nix` の通常の関数に一度だけ定義します。`fonts/default.nix`、`fonts/nixos.nix`、`fonts/darwin.nix` を対応する hosts / home から明示的に読み込み、各 module が有効化します。NixOS / nix-darwin 統合時は各 OS がフォントを導入し、standalone Home Manager の配布と共通 fontconfig・Linux GTK 設定は Home Manager module が管理します。WSLg への配布と dconf service の登録は `nix/hosts/wsl/default.nix`が担当します。
 
@@ -53,7 +52,9 @@ Neovim はユーザー指定の Nixvim Home Manager module で設定します。
 | Rex（macOS）                                                  | Superlogical の公式安定版 DMG を SHA-256 で固定。nixpkgs の `rex` は Perl の自動化ツール。                                                                                                    |
 | Google Drive（macOS）                                         | `google-drive` input の公式 DMG。root 所有 helper を含む公式 PKG の適用を nix-darwin で管理する。                                                                                             |
 | Chrome DevTools MCP                                           | `mcp-servers` flake の package。対応する nixpkgs package がないため。                                                                                                                         |
-| Docker MCP Gateway                                            | Docker 公式 Git source と同梱依存を `buildGo126Module` で構築。対応する nixpkgs package がなく、`pkgs.mcp-gateway` は別製品のため。Git revision と内容を input で固定する。                   |
+| draw.io MCP                                                   | nixpkgs に未収録のため公式 `jgraph/drawio-mcp` を input にし、そのソースに含まれる npm の依存関係を使って構築する。                                                                           |
+| zvec-grep                                                     | nixpkgs に未収録のため、公式 npm のプラットフォーム別配布情報を input にする。                                                                                                                |
+| Docker MCP Gateway                                            | Docker 公式の Git ソースと同梱依存を構築。対応する nixpkgs package がなく、`pkgs.mcp-gateway` は別製品のため。Git revision と内容を input で固定する。                                        |
 | xurl                                                          | `xurl` input の upstream source を `buildGoModule` で構築。対応する nixpkgs package がないため。                                                                                              |
 | Lifelog（WSL x86_64）                                         | 非公開 repository の公開済み Release tag をローカル checkout から取得し、`Cargo.lock` に従って Nix で構築。nixpkgs に同じアプリがないため。                                                   |
 | Herdr TUI                                                     | ユーザー指定により公式 flake を使う。`herdr` input は upstream の既定ブランチを追い、取得した source と build toolchain を `flake.lock` に記録する。                                          |
@@ -64,7 +65,7 @@ pstack は nixpkgs にない Agent Plugins 形式の skills 集のため、公�
 
 yomiyasu は nixpkgs にない日本語推敲用の Codex スキルです。公式リポジトリを `yomiyasu` input として指定し、`flake.lock` でリビジョンを固定します。指示書と検査スクリプトの配布には Home Manager の `programs.codex.skills` を使います。Codex での呼び出し名は `$yomiyasu` です。検査スクリプトの実行には Python が必要です。[yomiyasu](https://github.com/nanaism/yomiyasu)
 
-Oil の Git 色分けには、NUL 区切りの Git 出力を非同期で処理する `oil-git.nvim` を固定して使います。固定済み nixpkgs の同名パッケージでは、空白を含むファイル名の Git 状態が表示されません。[拡張の配布元](https://github.com/malewicz1337/oil-git.nvim)
+Oil の Git 色分けには `oil-git-nvim` input で [malewicz1337/oil-git.nvim](https://github.com/malewicz1337/oil-git.nvim) を指定します。NUL 区切りの Git 出力に対応し、空白を含むファイル名も扱えるためです。
 
 Google Drive は Windows では WinGet の `Google.GoogleDrive`、macOS では公式 DMG と PKG を Nix で管理します。Linux / WSL 向けの公式デスクトップ版はありません。導入方式と管理範囲は [macOS アプリの管理](./macos-applications.md) を参照してください。
 
@@ -117,7 +118,7 @@ Home Manager は指定 tag のコミット済みソースから Linux アプリ�
 Docker MCP は `docker-mcp` input の公式リポジトリの既定ブランチから取得します。
 Git revision と内容は `flake.lock` で固定し、`task update` で更新し、CI 検証後に `./install.sh` で反映します。
 依存は source に同梱された `vendor/` を使い、ビルド中の追加ダウンロードは行いません。
-ビルドには upstream の `go.mod` / `Dockerfile` と同じ Go 1.26 系の標準 `buildGo126Module` を使います。同梱 gRPC が Go 1.27 の HTTP/2 API 変更に未対応のためです。
+ビルドには、固定したソースの `go.mod` から Go のメジャー・マイナーバージョンを読み、同じ系列のビルダーを nixpkgs から選びます。
 Home Manager が単体の `docker-mcp` バイナリと利用サーバーの起動引数を反映します。Podman API を使い、Docker CLI の plugin link や profile sync は不要です。秘密情報は `task mcp:toolkit:secrets` で所有者だけが読み書きできるローカルファイルへ同期します。
 
 Podman は標準の `services.podman.enable`、Lazydocker は `programs.lazydocker.enable` で導入します。Linux / WSL は rootless API ソケット、macOS は Home Manager の標準 Podman machine を使います。Lazydocker と MCP Gateway の wrapper は `DOCKER_HOST` の明示指定を優先し、未指定ならこの接続先を設定します。Docker CLI package は削除し、upstream が実行する `docker` コマンドだけを Podman へのリンクで供給します。Compose は `podman-compose` を provider とする `podman compose` を使います。既存の公開タスク `docker:prune` も Podman を対象にします。
@@ -218,7 +219,7 @@ strata launch --family qwen --model q2_0 --context 32k --parallel 1 \
 mdeval.nvim は固定中の nixpkgs に収録されていないため、公式 GitHub のソースを `mdeval-nvim` input で固定します。SnipRun は共通の nixpkgs から取得します。
 zdiff.nvim は固定中の nixpkgs に収録されていないため、公式 GitHub のソースを `zdiff-nvim` input で固定します。
 
-zvec-grep は固定中の nixpkgs に収録されていないため、Linux と WSL では公式 npm の配布物をバージョンと SHA-256 で固定します。macOS では `darwin-rebuild switch` が Homebrew の公式 formula を適用します。Mac には事前に Homebrew をインストールしてください。CLI は `zg` で起動します。[Homebrew の zvec-grep](https://formulae.brew.sh/formula/zvec-grep)
+zvec-grep は Linux / WSL と Apple Silicon macOS で公式 npm 配布物を使います。`task update` が同じリリースの OS・CPU 別 metadata を `flake.lock` に記録し、パッケージはそこに含まれる tarball の URL と integrity を使います。CLI は `zg` です。
 
 Neovim / Hermes の追加プラグインと formatter の入力は、アプリ本体とは別の依存です。source input は引き続き `flake.lock` で固定し、設定を持つ実 module は `default.nix` として imports に明示します。
 
@@ -248,7 +249,7 @@ Hermes の root・Desktop・gateway は公式 Home Manager module、named profil
 
 統合・Home Manager 単独構成は同じ `nix/home/default.nix` を使います。アプリの対応 OS 判定は各 module が所有し、ホストごとの enable 一覧は作りません。
 
-macOS の Steam と Google Drive も各 module が公式配布物を Nix で管理します。zvec-grep は macOS で Homebrew を使います。Hyprland・1Password・Podman の OS 設定も各アプリ配下の `nixos.nix` が所有します。
+macOS の Steam と Google Drive も各 module が公式配布物を Nix で管理します。Hyprland・1Password・Podman の OS 設定も各アプリ配下の `nixos.nix` が所有します。
 
 [共通のキー割り当て](../chezmoi/omarchy.md) は `nix/home/keybindings/` に一度だけ定義し、host が OS 統合と有効化を担当します。共通データや純粋な設定生成関数は Home Manager module ではないため、`imports` に渡しません。
 
@@ -325,7 +326,7 @@ Finder・ゴミ箱・起動中のアプリの表示は固定アプリの一覧�
 
 通常インストールは Nix のビルド・activation、ユーザー設定の反映、環境の動作確認を行います。
 application identity、署名、CLI version を独自の期待値と比較する provider 検証は廃止しました。
-flake inputs の更新は `task update`（共通の `update-flake-inputs.sh`）を使い、取得内容は `flake.lock` で固定します。Dia は公式 appcast から最新版の版付き DMG URL を先に解決してから取得するため、更新ごとの DMG 二重取得を避けます。Dia / Strata とも original の latest URL を保持し、通常更新では最新版に追従します。更新と検証が完了した場合だけ lock を置き換えます。
+依存の更新には `task update` を使います。`nix/update-inputs.nix` が公式の配布情報を調べ、`scripts/sh/update-flake-inputs.sh` が検証済みの `flake.lock` を一度だけ置き換えます。Dia、Rex、Pi Roam は版付き配布物、Hermes、Strata、zvec-grep は版付き manifest や metadata を固定します。`nix flake update` を単独で実行すると、Pi Roam のアーカイブの代わりに配布情報の JSON が固定されるため、再度 `task update` を実行してください。
 
 非 NixOS Linux も `./install.sh` が通常の入口です。Home Manager の適用に追加の opt-in は不要です。
 
@@ -370,7 +371,7 @@ dsh は `nix/modules/ai_agents/deepseek-harness/` が全 OS で既定で有効�
 
 Git / ghq / gwq の導入・設定は `nix/modules/git/` にまとめます。`default.nix` は Home Manager 標準 `programs.git` の設定、`ghq/default.nix` は独自 option `programs.ghq.enable` / `programs.ghq.root` による導入と標準 `home.sessionVariables.GHQ_ROOT` への反映、既存の Git alias は Git 本体の module が管理します。ghq の保存先は全 OS 共通で `config.home.homeDirectory + "/ghq"` が既定値です。gwq は `programs.gwq.settings` で設定します。worktree の保存先は既定で `programs.ghq.root` と同じです。WSL ホストでは Windows と共用するため、ghq と gwq に同じ D ドライブのディレクトリを指定します。それ以外の既定パスは `config.home.homeDirectory` や `config.xdg.*` から生成します。単純なパスの結合には Nix の `+` を使います。署名の OS 差分も Git / SSH / 1Password の各 module が管理します。反映は `./install.sh` を直接実行します。
 
-lazygit は `nix/home/common.nix` の標準 `programs.lazygit.enable` で有効化し、Bash / Zsh の `lg` 連携は Home Manager の既定値を使います。Herdr は `nix/modules/terminals/herdr/` が設定を管理し、[公式の Nix flake](https://github.com/herdrdev/herdr/blob/master/flake.nix) の package を `programs.herdr.package` に指定します。設定は標準 `programs.herdr.settings` から生成します。`herdr` input は特定の tag を指定せず、upstream の既定ブランチを追います。`nix flake update` または `nix flake update herdr` で更新し、通常の OS / Home Manager 反映を行います。Windows 側には Herdr の installer や設定を配置しません。
+lazygit は `nix/home/common.nix` の標準 `programs.lazygit.enable` で有効化し、Bash / Zsh の `lg` 連携は Home Manager の既定値を使います。Herdr は `nix/modules/terminals/herdr/` が設定を管理し、[公式の Nix flake](https://github.com/herdrdev/herdr/blob/master/flake.nix) の package を `programs.herdr.package` に指定します。設定は標準 `programs.herdr.settings` から生成します。`herdr` input は特定の tag を指定せず、upstream の既定ブランチを追います。`task update` または `nix flake update herdr` で更新し、通常の OS / Home Manager 反映を行います。Windows 側には Herdr の installer や設定を配置しません。
 
 Herdr の [公式設定方法](https://herdr.dev/ja/tui/docs/configuration/) に合わせ、`programs.herdr.mutableSettings = true` で通常の書き込み可能な `config.toml` を生成します。キーは `omarchy` input の公式 `config/herdr/config.toml` から `[keys]` を取得し、独自配列を持ちません。Nix はこの配列とシェル・worktree・外観・通知などの宣言値を管理し、未宣言の項目は Herdr の既定値を使います。`programs.herdr.settings` の宣言値は反映時に優先され、未宣言の設定はアプリの設定画面や通常のファイル編集で変更できます。Nix の宣言を削除しても、既に書き込み可能なファイルに残った値は自動削除されません。設定の確認は `herdr config check`、実行中サーバーへの再読み込みは `herdr server reload-config` を使います。公式既定値の一覧は `herdr --default-config` で確認できます。
 

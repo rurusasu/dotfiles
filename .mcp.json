@@ -4,8 +4,8 @@
       "url": "http://127.0.0.1:8888/mcp/codex-shared/"
     },
     "drawio": {
-      "command": "pnpm",
-      "args": ["dlx", "@drawio/mcp@1.2.6"]
+      "command": "nix",
+      "args": ["run", "--no-update-lock-file", ".#drawio-mcp"]
     }
   }
 }

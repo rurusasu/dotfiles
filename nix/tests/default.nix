@@ -62,7 +62,7 @@ in
               ;
           };
         }).values;
-      nix-unit.inputs = {
+      nix-unit.inputs = builtins.removeAttrs inputs [ "self" ] // {
         # Hermes activation also evaluates its locked package input closure.
         "hermes-agent/nixpkgs" = inputs.hermes-agent.inputs.nixpkgs;
         "hermes-agent/flake-parts" = inputs.hermes-agent.inputs.flake-parts;
@@ -80,35 +80,6 @@ in
         "mcp-servers/nixpkgs" = inputs.mcp-servers.inputs.nixpkgs;
         "nixvim/flake-parts" = inputs.nixvim.inputs.flake-parts;
         "nixvim/systems" = inputs.nixvim.inputs.systems;
-        inherit (inputs)
-          catppuccin
-          docker-mcp
-          google-drive
-          steam-darwin
-          dia
-          flake-parts
-          home-manager
-          herdr
-          hermes-agent
-          hermes-lcm
-          llm-agents
-          mcp-servers
-          mdeval-nvim
-          modes-nvim
-          nix-darwin
-          nix-unit
-          nixvim
-          nixos-wsl
-          nixpkgs
-          omarchy
-          pstack
-          strata-release
-          systems
-          treefmt-nix
-          xurl
-          yomiyasu
-          zdiff-nvim
-          ;
       };
 
       nix-unit.tests =

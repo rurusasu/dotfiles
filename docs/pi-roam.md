@@ -24,9 +24,10 @@ pi-roam
 無効にする場合は Home Manager で `programs.pi-roam.enable = false;` を設定します。
 独自のパッケージは `programs.pi-roam.package` で指定できます。
 
-公式 stable の配布 manifest を `release.json` に保存し、サーバー、Node.js、全 OS の machine agent の SHA-256 を固定しています。
-Linux の Node.js は Nix の loader と共有ライブラリーを使うように修正します。
-macOS の DMG は `package-darwin.nix` で URL と SHA-256 を固定し、アプリの署名を保持します。
-更新時は [stable manifest](https://dl.earendil.com/pi-roam/stable/manifest.json) と同じ build の DMG を確認し、manifest と DMG のハッシュを一緒に更新します。
+`task update` が [stable manifest](https://dl.earendil.com/pi-roam/stable/manifest.json) を読み、
+Linux サーバー、Node.js、全 OS の machine agent の SHA-256 を照合します。
+この manifest は同じ URL で上書きされるため、各アーカイブと同じ build の macOS DMG の URL とハッシュを
+`flake.lock` に記録します。反映時に manifest を再取得する必要はありません。
+Linux の Node.js は Nix の loader と共有ライブラリーを使い、macOS アプリは公式の署名を保持します。
 
 操作方法は[公式ドキュメント](https://docs.earendil.com/pi/latest/roam)を参照してください。

@@ -1,7 +1,7 @@
 # macOS アプリの管理
 
 アプリの package・有効化・設定は `nix/modules/` が所有します。Homebrew は使いません。
-更新は `nix flake update`、反映は `./install.sh` です。
+更新は `task update`、反映は `./install.sh` です。
 
 ## アプリの起動先
 

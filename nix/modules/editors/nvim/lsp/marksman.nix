@@ -8,10 +8,10 @@ let
   marksman =
     if pkgs.stdenv.hostPlatform.isDarwin then
       pkgs.marksman.override {
-        dotnetCorePackages = pkgs.dotnetCorePackages // {
-          # MSBuild's source bootstrap fails or stalls on macOS runners.
-          runtime_9_0 = pkgs.dotnetCorePackages.runtime_9_0-bin;
-        };
+        # Avoid bootstrapping MSBuild from source on macOS runners.
+        dotnetCorePackages = lib.mapAttrs (
+          name: package: pkgs.dotnetCorePackages."${name}-bin" or package
+        ) pkgs.dotnetCorePackages;
       }
     else
       pkgs.marksman;

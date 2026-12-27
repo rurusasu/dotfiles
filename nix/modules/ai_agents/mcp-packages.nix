@@ -4,7 +4,8 @@ let
   runtime = import ../podman/runtime.nix { inherit pkgs; };
 in
 rec {
-  docker-mcp = pkgs.callPackage ./docker-mcp.nix {
+  docker-mcp = import ./docker-mcp.nix {
+    inherit pkgs;
     source = inputs.docker-mcp;
     inherit (runtime) dockerCompat apiEnvironment;
   };
@@ -12,7 +13,7 @@ rec {
   chrome-devtools-mcp =
     inputs.mcp-servers.packages.${pkgs.stdenv.hostPlatform.system}.chrome-devtools-mcp;
 
-  # Upstream 0.13 has client authentication only; protect every server route.
+  # Upstream has client authentication only. Protect every server route.
   mcp-proxy = pkgs.mcp-proxy.overrideAttrs (previous: {
     patches = (previous.patches or [ ]) ++ [
       ./mcp/local-auth.patch

@@ -8,6 +8,8 @@ inputs: {
       ...
     }:
     {
+      packages.drawio-mcp = pkgs.callPackage ./modules/drawio/mcp.nix { src = inputs.drawio-mcp; };
+
       apps =
         if pkgs.stdenv.hostPlatform.isDarwin then
           {

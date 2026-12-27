@@ -1,15 +1,7 @@
-{ pkgs }:
-let
-  version = "1.0.0";
-in
+{ inputs, pkgs }:
 pkgs.stdenvNoCC.mkDerivation {
-  pname = "superlogical-rex";
-  inherit version;
-
-  src = pkgs.fetchurl {
-    url = "https://dl.superlogical.com/public/rex-app/stable/Rex-${version}-2275.dmg";
-    hash = "sha256-bDkZ7sG1zKglqY/LvMSTadlmOuCRzz7IHbShTUCkbb0=";
-  };
+  name = "superlogical-rex";
+  src = inputs.rex;
 
   nativeBuildInputs = [ pkgs.undmg ];
   dontFixup = true;
