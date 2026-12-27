@@ -43,6 +43,7 @@ WSL も inputs を更新せず反映します。不足・不整合な lock は�
 task update
 ```
 
+Nix で導入するツールの版は `flake.lock` で一元管理します。`task update` は公式の配布情報から版付き URL とハッシュも解決します。
 CI が成功した source と lock を `./install.sh` / installer で適用します。適用時に依存を再更新しません。
 `nrt` / `nrb` の test / boot も同じ lock を使い、不足・不整合な lock は拒否します。
 WinGet とアプリ自身が更新する可変部分やホスト固有設定の保証範囲は [CI の説明](docs/ci/README.md) を参照してください。

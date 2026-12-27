@@ -12,7 +12,7 @@ setup() {
 {
   "account": "fixture-account",
   "dockerMcp": {
-    "exa.api_key": "op://fixture/search/credential",
+    "firecrawl.api_key": "op://fixture/firecrawl/credential",
     "github.personal_access_token": "op://fixture/github/credential"
   }
 }

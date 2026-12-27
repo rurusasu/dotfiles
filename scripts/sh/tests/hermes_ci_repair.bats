@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-repo = {"id": 1092253666, "full_name": "rurusasu/dotfiles"}
+repo = {"id": 1092253666, "node_id": "dotfiles", "full_name": "rurusasu/dotfiles"}
 owner = {"login": "rurusasu", "id": 36875744, "type": "User"}
 refs = {1: "codex/hermes-fix", 2: "hermes/ci-pr-9-abc", 3: "feature/other"}
 
@@ -26,6 +26,21 @@ def pr(n):
 def unexpected():
     Path.home().joinpath("unexpected-request").touch()
     sys.exit(1)
+
+updates = Path.home() / "updates"
+if updates.exists() and "repos/rurusasu/dotfiles/git/commits" in sys.argv:
+    commit = json.load(sys.stdin)
+    assert commit["parents"] == ["1" * 40] and commit["tree"] == "a" * 40
+    print(json.dumps(dict(sha="b" * 40, parents=[dict(sha="1" * 40)], tree=dict(sha="a" * 40))))
+    sys.exit()
+if updates.exists() and "graphql" in sys.argv:
+    request = json.load(sys.stdin)
+    assert "updateRefs" in request["query"]
+    update = request["variables"]["input"]
+    with updates.open("a") as log:
+        print(json.dumps(update), file=log)
+    print(json.dumps(dict(data=dict(updateRefs=dict(clientMutationId=update["clientMutationId"])))))
+    sys.exit()
 
 if sys.argv[1] != "api" or any(a in sys.argv for a in ("POST", "PATCH", "PUT", "DELETE", "--input")):
     unexpected()
@@ -88,5 +103,19 @@ diff --git a/scripts/sh/build.sh b/scripts/sh/build.sh
 PATCH
   [ "$status" -eq 1 ]
   [[ "$output" == *"no longer current"* ]]
+  [ ! -e "$HOME/unexpected-request" ]
+}
+
+@test "Hermes advances only the failed PR branch from the checked head" {
+  touch "$scripts/dotfiles-ci-publish.enabled" "$HOME/updates"
+  PYTHONPATH="$scripts" python3 -B - publish 1 1111111111111111111111111111111111111111 101 2 201 <<'PY'
+import importlib
+publisher = importlib.import_module("ci-pr-publish")
+publisher.patched_tree = lambda *args: "a" * 40
+publisher.main()
+PY
+  jq -es 'length == 1 and .[0].repositoryId == "dotfiles" and .[0].refUpdates == [{
+    name: "refs/heads/codex/hermes-fix", beforeOid: ("1" * 40), afterOid: ("b" * 40), force: false
+  }]' "$HOME/updates"
   [ ! -e "$HOME/unexpected-request" ]
 }

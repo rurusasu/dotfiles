@@ -33,9 +33,7 @@ in
       references = {
         githubToken = secretReference "op://openclaw/GitHubUsedOpenClawPAT/credential";
         xaiApiKey = secretReference "op://openclaw/xAI-Grok-Twitter/console/apikey";
-        exaApiKey = secretReference "op://openclaw/ExaUsedOpenclawPAT/credential";
         firecrawlApiKey = secretReference "op://openclaw/FirecrawlUsedOpenclawPAT/credential";
-        tavilyApiToken = secretReference "op://openclaw/TavilyUsedOpenclawPAT/credential";
         serviceAccountToken = secretReference "op://openclaw/3bgd5qtytxuvuauauyqr2p4iki/credential";
       };
       xapi = {

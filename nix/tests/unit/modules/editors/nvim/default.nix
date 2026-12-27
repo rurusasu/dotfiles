@@ -43,7 +43,7 @@ in
               home.pkgs.lua-language-server
               home.pkgs.nixfmt
               home.pkgs.csharp-ls
-              home.pkgs.dotnet-sdk_10
+              home.pkgs.csharp-ls.dotnet-runtime
             ];
         remoteInstalled = builtins.any (
           package: package.drvPath == home.pkgs.neovim-remote.drvPath

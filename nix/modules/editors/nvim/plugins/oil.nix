@@ -1,3 +1,4 @@
+{ inputs, ... }:
 {
   programs.nixvim =
     {
@@ -24,12 +25,7 @@
             type = lib.types.package;
             default = pkgs.vimUtils.buildVimPlugin {
               name = "oil-git.nvim";
-              src = pkgs.fetchFromGitHub {
-                owner = "malewicz1337";
-                repo = "oil-git.nvim";
-                rev = "8bab14df0b7db7a62fa75c8978d6181daed2f0a2";
-                hash = "sha256-JqJ1t4Zk4ROUXnFvk63hJw18nq7rXQU5NxnP4HHWXpU=";
-              };
+              src = inputs.oil-git-nvim;
             };
           };
         })

@@ -128,7 +128,7 @@ also checks the latest attempt of each PR workflow every minute. It reports a
 failed job as soon as it sees it, even if other jobs are still running.
 
 The routine handles all branches and workflows for `rurusasu`'s PRs in this
-repository targeting `main`, including drafts and earlier repair PRs. It groups
+repository targeting `main`, including drafts. It groups
 failures by PR and head SHA. A quiet scan skips the model. Every 15 minutes the
 routine retries outstanding failures and reports merge readiness when enabled.
 
@@ -151,12 +151,13 @@ Remove the marker to pause publication. Auto-merge has its own marker.
 The agent diagnoses failures and prepares a patch in a disposable checkout.
 The publisher applies the patch to a fresh index at the source SHA, checks the
 diff and compares the resulting Git tree with GitHub's tree. Repairs can change
-multiple files of any type. The publisher rechecks the author, head, run,
-attempt and failed job before creating a branch and again before opening the PR.
-One replacement PR per source head includes the original changes and the fix.
-The original branch and PR stay untouched. Review the new CI results before
-merging either PR. If a fix cannot be established, the routine reports the
-blocker locally.
+multiple files of any type. The publisher creates one child commit of the
+failed SHA and rechecks the PR author, branch, head, workflow run, attempt
+and failed job. It advances only the original PR branch. GitHub checks the
+expected head SHA during the update and rejects a stale or non-fast-forward
+write. The helper never creates another branch or PR and never writes to
+`main`. Review the new CI results on the same PR before merging. If the fix
+cannot be established or published, the routine reports the blocker locally.
 
 ### Auto-merge PRs by rurusasu
 
@@ -184,7 +185,7 @@ review replaces the previous one. A comment on the **Conversation** tab has
 no effect. This command cannot satisfy a required GitHub approval or override
 a request for changes.
 
-For a generated replacement PR, the original PR must also belong to `rurusasu`
+For any remaining replacement PR from the old routine, the original PR must also belong to `rurusasu`
 and remain open at the replacement commit's parent SHA. The script rechecks
 the author, branch and head before requesting a protected merge of that SHA.
 If GitHub blocks the merge, the next run checks the PR again. The script merges

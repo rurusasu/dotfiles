@@ -78,6 +78,96 @@
       url = "https://releases.diabrowser.com/release/Dia-latest.dmg";
       flake = false;
     };
+    rex = {
+      type = "file";
+      url = "https://blob.superlogical.com/download/rex-app/stable/latest.dmg";
+      flake = false;
+    };
+    hermes-desktop = {
+      type = "file";
+      url = "https://hermes-assets.nousresearch.com/releases/stable/release-candidates.json";
+      flake = false;
+    };
+    # task update locks each archive from the rolling Pi Roam manifest.
+    pi-roam-server = {
+      type = "file";
+      url = "https://dl.earendil.com/pi-roam/stable/manifest.json";
+      flake = false;
+    };
+    pi-roam-node-linux-arm64 = {
+      type = "file";
+      url = "https://dl.earendil.com/pi-roam/stable/manifest.json";
+      flake = false;
+    };
+    pi-roam-node-linux-x64 = {
+      type = "file";
+      url = "https://dl.earendil.com/pi-roam/stable/manifest.json";
+      flake = false;
+    };
+    pi-roam-env-android-arm64 = {
+      type = "file";
+      url = "https://dl.earendil.com/pi-roam/stable/manifest.json";
+      flake = false;
+    };
+    pi-roam-env-android-x64 = {
+      type = "file";
+      url = "https://dl.earendil.com/pi-roam/stable/manifest.json";
+      flake = false;
+    };
+    pi-roam-env-darwin-arm64 = {
+      type = "file";
+      url = "https://dl.earendil.com/pi-roam/stable/manifest.json";
+      flake = false;
+    };
+    pi-roam-env-darwin-x64 = {
+      type = "file";
+      url = "https://dl.earendil.com/pi-roam/stable/manifest.json";
+      flake = false;
+    };
+    pi-roam-env-linux-arm64 = {
+      type = "file";
+      url = "https://dl.earendil.com/pi-roam/stable/manifest.json";
+      flake = false;
+    };
+    pi-roam-env-linux-x64 = {
+      type = "file";
+      url = "https://dl.earendil.com/pi-roam/stable/manifest.json";
+      flake = false;
+    };
+    pi-roam-env-windows-arm64 = {
+      type = "file";
+      url = "https://dl.earendil.com/pi-roam/stable/manifest.json";
+      flake = false;
+    };
+    pi-roam-env-windows-x64 = {
+      type = "file";
+      url = "https://dl.earendil.com/pi-roam/stable/manifest.json";
+      flake = false;
+    };
+    pi-roam-darwin = {
+      type = "file";
+      url = "https://dl.earendil.com/pi-roam-mac/stable/download";
+      flake = false;
+    };
+    zvec-grep-linux-x64 = {
+      type = "file";
+      url = "https://registry.npmjs.org/@zvec/zvec-grep-linux-x64-gnu/latest";
+      flake = false;
+    };
+    zvec-grep-linux-arm64 = {
+      type = "file";
+      url = "https://registry.npmjs.org/@zvec/zvec-grep-linux-arm64-gnu/latest";
+      flake = false;
+    };
+    zvec-grep-darwin-arm64 = {
+      type = "file";
+      url = "https://registry.npmjs.org/@zvec/zvec-grep-darwin-arm64/latest";
+      flake = false;
+    };
+    drawio-mcp = {
+      url = "github:jgraph/drawio-mcp";
+      flake = false;
+    };
     steam-darwin = {
       type = "file";
       url = "https://cdn.akamai.steamstatic.com/client/installer/steam.dmg";
@@ -98,6 +188,10 @@
     };
     zdiff-nvim = {
       url = "github:martindur/zdiff.nvim";
+      flake = false;
+    };
+    oil-git-nvim = {
+      url = "github:malewicz1337/oil-git.nvim";
       flake = false;
     };
     modes-nvim = {

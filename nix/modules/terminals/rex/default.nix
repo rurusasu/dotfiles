@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -12,7 +13,7 @@ in
     enable = lib.mkEnableOption "Superlogical Rex for macOS";
     package = lib.mkOption {
       type = lib.types.package;
-      default = import ./package.nix { inherit pkgs; };
+      default = import ./package.nix { inherit inputs pkgs; };
       description = "Superlogical Rex macOS client.";
     };
   };

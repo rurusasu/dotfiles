@@ -160,9 +160,7 @@ Linux の producer は通常の checks と、変更分類で選択された stan
 native Linux が選択された場合は VM の runtime check も必須です。Windows の producer は外部アプリをソースビルドせず、
 入力となる配布コードと WinGet master を保存します。WinGet / Store の catalog は外部入力であり、
 実際に解決・導入された版を E2E の inventory に記録します。
-macOS の Steam / Google Drive は公式 DMG inputs の内容を `flake.lock` に固定します。
-cask の配布物は Homebrew が取得するため Nix の固定 closure とは区別し、
-導入済みの版を E2E の inventory に記録します。
+macOS の Steam / Google Drive / Rex / Pi Roam は公式 DMG inputs の内容を `flake.lock` に固定します。
 Linux の VM adapter は、同じ guest の反映・reboot・検証を一つの driver 内で順に実行します。
 
 Nix artifact は source SHA、target、root store paths、closure metadata と payload の digest を持ちます。

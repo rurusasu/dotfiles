@@ -19,9 +19,9 @@ in
     ../../modules/google-drive
     ../../modules/ssh/darwin.nix
     ../../modules/tailscale/darwin.nix
-    ../../modules/zvec-grep/darwin.nix
     inputs.home-manager.darwinModules.home-manager
   ];
+  nixpkgs.overlays = [ (import ../../modules/podman/gfxstream-overlay.nix) ];
   system = {
     primaryUser = lib.mkDefault (import ../../home/settings.nix).username;
     # Apply to battery and AC power together; systemsetup does not select a power source.
@@ -40,15 +40,6 @@ in
     defaults.loginwindow = {
       GuestEnabled = false;
       SHOWFULLNAME = false;
-    };
-  };
-  environment.systemPath = [ "${config.homebrew.prefix}/bin" ];
-  homebrew = {
-    enable = true;
-    greedyCasks = true;
-    onActivation = {
-      autoUpdate = true;
-      upgrade = true;
     };
   };
   nix = {

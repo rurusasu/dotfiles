@@ -55,7 +55,7 @@ native Wayland を試す場合は `chatgpt --ozone-platform=wayland` で起動�
 OpenAI の Linux 版はプレビューで、NixOS は正式サポート対象外です。Linux の Computer Use と
 native Wayland には制約があります。最新の範囲は [公式 Linux 版案内](https://learn.chatgpt.com/docs/linux/linux-app) を参照してください。
 
-更新時は `nix flake update nixpkgs` で共通の nixpkgs lock を更新します。
+更新時は `task update` で共通の nixpkgs lock を更新します。
 同梱 CLI もアプリとともに更新されます。
 通常の `task test:nix` は `custom-package-builds` 経由で
 両 OS のアプリのビルド・同梱 CLI の起動、Linux の desktop entry を検証します。

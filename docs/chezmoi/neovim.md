@@ -48,7 +48,7 @@ Nix は継承先のクエリ（ecma、jsx、html_tags など）も閉包に含�
 | Nix                    | nixd                   | nixfmt による保存時整形                                      |
 | Go                     | gopls                  | Go toolchain と gopls を導入                                 |
 | Rust                   | rust-analyzer          | rustup・rustfmt と rust-analyzer を導入                      |
-| C#                     | csharp-ls              | Roslyn ベース。.NET SDK 10、保存時整形                       |
+| C#                     | csharp-ls              | csharp-ls が使う .NET SDK、保存時整形                        |
 | JS / TS                | tsc (TS7+)             | 上流の TS7 LSP 定義に固定                                    |
 | JS / TS などの整形     | oxfmt                  | 上流の定義で Oxfmt または Vite+ のプロジェクトを検出         |
 | JS / TS lint           | oxlint                 | 上流の project-local cmd、設定ファイル検出、Astro 対応を維持 |

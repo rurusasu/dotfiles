@@ -1,25 +1,16 @@
-{ pkgs }:
+{ inputs, pkgs }:
 let
   inherit (pkgs) lib;
-  release = builtins.fromJSON (builtins.readFile ./release.json);
-  system =
-    {
-      x86_64-linux = "linux-x64";
-      aarch64-linux = "linux-arm64";
-    }
-    .${pkgs.stdenv.hostPlatform.system};
-  # ASVS 15.2.4 / 11.4.3: use the official dependency bundle and its pinned SHA-256 hashes.
-  fetchPiece =
-    piece:
-    pkgs.fetchurl {
-      url = "https://dl.earendil.com/pi-roam/stable/files/${piece.file}";
-      inherit (piece) sha256;
-    };
+  agents = lib.filterAttrs (name: _: lib.hasPrefix "pi-roam-env-" name) inputs;
   runtime = pkgs.stdenvNoCC.mkDerivation {
-    pname = "pi-roam-node";
-    version = lib.removePrefix "v" release.node;
-    src = fetchPiece release.pieces.node.${system};
-    sourceRoot = ".";
+    name = "pi-roam-node";
+    src =
+      {
+        x86_64-linux = inputs.pi-roam-node-linux-x64;
+        aarch64-linux = inputs.pi-roam-node-linux-arm64;
+      }
+      .${pkgs.stdenv.hostPlatform.system};
+    unpackPhase = "tar -xzf $src";
     nativeBuildInputs = [ pkgs.autoPatchelfHook ];
     buildInputs = [ pkgs.stdenv.cc.cc.lib ];
     dontConfigure = true;
@@ -32,18 +23,17 @@ let
     '';
   };
   # Keep every upstream daemon so SSH hosts with another OS/CPU still work.
-  daemons = pkgs.runCommand "pi-roam-daemons-${release.piEnv}" { } ''
+  daemons = pkgs.runCommand "pi-roam-daemons" { } ''
     mkdir -p "$out"
-    ${lib.concatMapStringsSep "\n" (piece: ''
-      tar -xzf ${fetchPiece piece} -C "$out"
-    '') (builtins.attrValues release.pieces.piEnv)}
+    for archive in ${lib.concatStringsSep " " (builtins.attrValues agents)}; do
+      tar -xzf "$archive" -C "$out"
+    done
   '';
 in
 pkgs.stdenvNoCC.mkDerivation {
-  pname = "pi-roam";
-  version = release.build;
-  src = fetchPiece release.pieces.pi-roam;
-  sourceRoot = ".";
+  name = "pi-roam";
+  src = inputs.pi-roam-server;
+  unpackPhase = "tar -xzf $src";
   dontConfigure = true;
   dontBuild = true;
   dontStrip = true;

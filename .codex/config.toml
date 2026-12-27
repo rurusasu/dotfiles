@@ -21,6 +21,3 @@ apps = true
 
 [tools]
 view_image = true
-
-[mcp_servers.deepwiki]
-url = "https://mcp.deepwiki.com/mcp"

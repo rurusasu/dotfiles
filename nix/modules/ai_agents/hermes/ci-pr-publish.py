@@ -37,14 +37,16 @@ def eligible(source):
         and author["id"] == 36875744 and author["type"] == "User"
         and (source["head"]["repo"] or {}).get("id") == REPO_ID
         and source["base"]["repo"]["id"] == REPO_ID
-        and source["base"]["ref"] == "main"
+        and source["base"]["ref"] == "main" and source["head"]["ref"] != "main"
     )
 
 
-def failures(pr, head):
+def failures(source):
+    pr, head = source["number"], source["head"]["sha"]
     latest = {}
     for run in pages("actions/runs", "workflow_runs", event="pull_request", head_sha=head):
-        if (run["head_sha"] != head or (run["head_repository"] or {}).get("id") != REPO_ID
+        if (run["head_sha"] != head or run["head_branch"] != source["head"]["ref"]
+                or (run["head_repository"] or {}).get("id") != REPO_ID
                 or not any(link["number"] == pr and link["base"]["ref"] == "main"
                            and link["base"]["repo"]["id"] == link["head"]["repo"]["id"] == REPO_ID
                            for link in run["pull_requests"])):
@@ -68,22 +70,16 @@ def failures(pr, head):
             yield dict(pr=pr, head=head, run=rid, attempt=attempt, job=0)
 
 
-def branch_for(pr, head):
-    return f"hermes/ci-pr-{pr}-{head[:16]}"
-
-
 def scan():
     previous = json.loads(STATE.read_text()) if STATE.exists() else {}
     now = int(time.time())
     review = now - previous.get("review", 0) >= 900
     sources = [p for p in pages("pulls", state="open") if eligible(p)]
-    branches = {p["head"]["ref"]: p["number"] for p in sources}
     rows = []
     for source in sources:
-        pr, head = source["number"], source["head"]["sha"]
-        alternative = branches.get(branch_for(pr, head))
+        pr = source["number"]
         try:
-            failed = list(failures(pr, head))
+            failed = list(failures(source))
         except (RuntimeError, subprocess.TimeoutExpired):
             # A failed lookup for one PR must not swallow another PR's new jobs.
             print(json.dumps(dict(pr=pr, scan_failed=True)))
@@ -91,8 +87,8 @@ def scan():
             continue
         for row in failed:
             rows.append(row)
-            if row not in previous.get("jobs", []) or (review and not alternative):
-                print(json.dumps(dict(row, publish=ENABLED.is_file(), repair_pr=alternative)))
+            if row not in previous.get("jobs", []) or review:
+                print(json.dumps(dict(row, publish=ENABLED.is_file())))
     if review and sources and (DIRECTORY / "dotfiles-ci-merge.enabled").is_file():
         print(json.dumps(dict(review_merge_readiness=True)))
     state = dict(jobs=rows, review=now if review else previous["review"])
@@ -105,8 +101,9 @@ def require_current(row):
     pr, head = row["pr"], row["head"]
     source = github.api(f"pulls/{pr}")
     if (not eligible(source) or source["head"]["sha"] != head
-            or row not in failures(pr, head)):
+            or row not in failures(source)):
         raise ValueError("Source PR or failed job is no longer current.")
+    return source["head"]
 
 
 def git(root, *args, data=None):
@@ -158,45 +155,37 @@ def patched_tree(root, head, patch):
     return tree
 
 
-def publish(row):
+def publish(row, source):
     if not ENABLED.is_file():
         raise ValueError("Publication disabled.")
     pr, head = row["pr"], row["head"]
-    branch = branch_for(pr, head)
-    existing = github.api(github.query("pulls", state="all", head=f"rurusasu:{branch}", per_page=1))
-    if existing:
-        print(f"Repair PR #{existing[0]['number']} already exists.")
-        return
     with tempfile.TemporaryDirectory(prefix="hermes-publish-") as root:
         tree = patched_tree(root, head, sys.stdin.buffer.read())
-    # Recover a successful ref creation followed by an interrupted PR request.
-    refs = github.api(f"git/matching-refs/heads/{branch}")
-    ref = next((r for r in refs if r["ref"] == f"refs/heads/{branch}"), None)
-    if ref:
-        commit = github.api(f"git/commits/{ref['object']['sha']}")
-        if commit["tree"]["sha"] != tree or [p["sha"] for p in commit["parents"]] != [head]:
-            raise ValueError("Existing repair branch differs. No overwrite.")
-    else:
-        commit = github.api("git/commits", dict(
-            message=f"fix(ci): repair failed checks for #{pr}", tree=tree, parents=[head]
-        ))
-        require_current(row)
-        if not ENABLED.is_file():
-            raise ValueError("Publication disabled.")
-        github.api("git/refs", dict(ref=f"refs/heads/{branch}", sha=commit["sha"]))
-    require_current(row)
-    if not ENABLED.is_file() or github.api(f"git/ref/heads/{branch}")["object"]["sha"] != commit["sha"]:
-        raise ValueError("Publication disabled or repair branch changed.")
-    url = f"https://github.com/{github.REPO}/actions/runs/{row['run']}"
-    created = github.api("pulls", dict(
-        title=f"Repair CI for #{pr}", head=branch, base="main", draft=False,
-        body=f"Alternative to #{pr} with its changes and a CI repair. Merge only one.\n\n"
-             f"Source head: `{head}`\n\n[Failing attempt]({url}/attempts/{row['attempt']})"
-             f" · Job `{row['job']}`\n\nCheck the new CI results before merging.",
+    commit = github.api("git/commits", dict(
+        message=f"fix(ci): repair failed checks for #{pr}", tree=tree, parents=[head]
     ))
-    if created["head"]["sha"] != commit["sha"] or created["base"]["ref"] != "main":
-        raise ValueError("Unexpected repair PR metadata.")
-    print(f"Opened repair PR #{created['number']} at {commit['sha']}.")
+    sha = commit["sha"]
+    if (not github.SHA.fullmatch(sha) or sha == "0" * 40
+            or commit["tree"]["sha"] != tree or [p["sha"] for p in commit["parents"]] != [head]):
+        raise ValueError("Unexpected repair commit.")
+
+    branch = source["ref"]
+    if require_current(row)["ref"] != branch or not ENABLED.is_file():
+        raise ValueError("Source branch changed or publication disabled.")
+    # GitHub checks beforeOid atomically, including if the branch was reset or deleted.
+    update = dict(name=f"refs/heads/{branch}", beforeOid=head, afterOid=sha, force=False)
+    request = dict(
+        query="mutation($input: UpdateRefsInput!) { updateRefs(input: $input) { clientMutationId } }",
+        variables=dict(input=dict(repositoryId=source["repo"]["node_id"],
+                                  refUpdates=[update], clientMutationId=sha)),
+    )
+    result = json.loads(github.command(
+        ["gh", "api", "--hostname", "github.com", "graphql", "--input", "-"],
+        json.dumps(request).encode(),
+    ))
+    if result.get("errors") or result["data"]["updateRefs"]["clientMutationId"] != sha:
+        raise ValueError("Could not confirm the source branch update.")
+    print(f"Updated #{pr} on {branch} from {head} to {sha}.")
 
 
 def main():
@@ -217,9 +206,9 @@ def main():
     if (not re.fullmatch(r"[0-9a-f]{40}", row["head"])
             or min(row["pr"], row["run"], row["attempt"]) < 1 or row["job"] < 0):
         raise ValueError("Malformed CI candidate.")
-    require_current(row)
+    source = require_current(row)
     if action == "publish":
-        return publish(row)
+        return publish(row, source)
     root = tempfile.mkdtemp(prefix="hermes-repair-")
     fetch(root, row["head"])
     git(root, "checkout", "--quiet", "--detach", row["head"])

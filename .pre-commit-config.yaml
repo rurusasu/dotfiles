@@ -1,12 +1,12 @@
 repos:
-  - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v6.0.0
-    hooks:
-      - id: fix-byte-order-marker
-        types: [powershell]
-        exclude: "^scripts/powershell/"
   - repo: local
     hooks:
+      - id: fix-byte-order-marker
+        name: fix utf-8 byte order marker
+        entry: nix shell --no-update-lock-file --inputs-from . nixpkgs#python3Packages.pre-commit-hooks --command fix-byte-order-marker
+        language: system
+        types: [powershell]
+        exclude: "^scripts/powershell/"
       - id: treefmt
         name: treefmt
         entry: nix fmt -- --fail-on-change

@@ -96,10 +96,8 @@ in
           {
             account = config.dotfiles.onePassword.account;
             dockerMcp = {
-              "exa.api_key" = references.exaApiKey;
               "firecrawl.api_key" = references.firecrawlApiKey;
               "github.personal_access_token" = references.githubToken;
-              "tavily.api_token" = references.tavilyApiToken;
             };
             xapi = {
               inherit (secretConfig.xapi) vault item;
@@ -182,7 +180,7 @@ in
               "--secrets"
               secretsFile
               "--servers"
-              "context7,deepwiki,exa,firecrawl,github-official,obsidian,playwright,tavily"
+              "context7,firecrawl,github-official,playwright"
             ];
             startup_timeout_sec = 30;
           };

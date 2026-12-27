@@ -8,6 +8,7 @@ let
     import inputs.nixpkgs {
       inherit system;
       config.allowUnfree = true;
+      overlays = inputs.nixpkgs.lib.optional (inputs.nixpkgs.lib.hasSuffix "-darwin" system) code.nix.modules.podman.gfxstream-overlay;
     };
   mkHomeWith =
     {
@@ -78,10 +79,7 @@ in
       platform = "darwin";
     };
     modules = [
-      {
-        nixpkgs.pkgs = mkPkgs "aarch64-darwin";
-        system.primaryUser = "test-user";
-      }
+      { system.primaryUser = "test-user"; }
       code.nix.hosts.default
     ];
   };

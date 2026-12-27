@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -10,10 +11,10 @@
     package = lib.mkOption {
       type = lib.types.package;
       default =
-        import (if pkgs.stdenv.hostPlatform.isDarwin then ./package-darwin.nix else ./package-linux.nix)
-          {
-            inherit pkgs;
-          };
+        if pkgs.stdenv.hostPlatform.isDarwin then
+          import ./package-darwin.nix { inherit inputs pkgs; }
+        else
+          import ./package-linux.nix { inherit inputs pkgs; };
       description = "Pi Roam desktop on macOS, or the browser-accessible server on Linux.";
     };
   };
