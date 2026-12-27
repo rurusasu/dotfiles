@@ -8,9 +8,7 @@ let
     import inputs.nixpkgs {
       inherit system;
       config.allowUnfree = true;
-      overlays = inputs.nixpkgs.lib.optional (inputs.nixpkgs.lib.hasSuffix "-darwin" system) (
-        code.nix.modules.podman.gfxstream-overlay
-      );
+      overlays = inputs.nixpkgs.lib.optional (inputs.nixpkgs.lib.hasSuffix "-darwin" system) code.nix.modules.podman.gfxstream-overlay;
     };
   mkHomeWith =
     {
