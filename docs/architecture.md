@@ -165,8 +165,9 @@ Docker MCP Toolkit は Unix 側の `scripts/sh/mcp-toolkit.sh` が管理しま�
 `task mcp:toolkit:*` は Windows からも NixOS-WSL 内で実行し、Windows の Docker CLI は使いません。
 MCP gateway の接続設定は Nix の `programs.mcp.servers` が所有し、リポジトリの `.mcp.json` には重複定義しません。
 Docker 公式 gateway は `docker-mcp` input の固定した Git source と同梱依存からビルドし、
-Home Manager が単体の `docker-mcp` コマンドを導入します。サーバー8種類の選択も
-`programs.mcp.servers.MCP_DOCKER.args` に宣言し、可変プロファイルへの同期処理は使いません。
+Home Manager が単体の `docker-mcp` コマンドを導入します。
+`programs.mcp.servers.MCP_DOCKER.args` で Context7、Firecrawl、GitHub 公式、Playwright を指定します。
+可変プロファイルへの同期処理は使いません。
 `task update` が Git source の lock を更新し、CI 検証後に `./install.sh` で gateway と接続設定を反映します。
 wrapper は `DOCKER_MCP_IN_CONTAINER=1` で Desktop 固有の検査を省き、Podman API を使います。
 `DOCKER_CONFIG` は Home Manager が `${HOME}/.docker` と明示設定し、MCP クライアントにも渡します。
