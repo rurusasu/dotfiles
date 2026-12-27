@@ -6,6 +6,9 @@ let
       pkgs = import inputs.nixpkgs {
         inherit system;
         config.allowUnfree = true;
+        overlays = inputs.nixpkgs.lib.optional (platform == "darwin") (
+          import ../modules/podman/gfxstream-overlay.nix
+        );
       };
       extraSpecialArgs = { inherit inputs platform; };
       modules = [ ./default.nix ];

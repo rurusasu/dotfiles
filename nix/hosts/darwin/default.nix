@@ -21,6 +21,7 @@ in
     ../../modules/tailscale/darwin.nix
     inputs.home-manager.darwinModules.home-manager
   ];
+  nixpkgs.overlays = [ (import ../../modules/podman/gfxstream-overlay.nix) ];
   system = {
     primaryUser = lib.mkDefault (import ../../home/settings.nix).username;
     # Apply to battery and AC power together; systemsetup does not select a power source.
