@@ -13,7 +13,7 @@ buildNpmPackage {
   inherit src;
   sourceRoot = "source/mcp-tool-server";
   npmDeps = importNpmLock { inherit npmRoot; };
-  npmConfigHook = importNpmLock.npmConfigHook;
+  inherit (importNpmLock) npmConfigHook;
   # Prepare the shared files without priming the optional CDN cache at install time.
   npmBuildScript = "prepack";
   npmFlags = [ "--ignore-scripts" ];
