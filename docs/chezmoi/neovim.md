@@ -72,13 +72,19 @@ TypeScript の型解析と補完は `tsc` が担当します。サーバーの r
 
 個人の `~/.dotfiles` や特定ホストの NixOS options を補完対象にする設定は追加しません。Nix フォーマットには nixfmt が別途必要です。
 
-### Cargo.toml の補完と整形
+### TOML の診断・補完・整形
+
+`lsp/tombi.nix` で Tombi の言語サーバーを有効にします。Neovim で開くすべての `*.toml` が lint 診断・補完・保存時整形の対象です。サブディレクトリや `.gitignore` に含まれるファイルも対象です。対応するスキーマに並び順の指定があれば、保存時にテーブルのキーと配列の値を並べ替えます。
+
+これらは Neovim の既定値です。プロジェクトの `tombi.toml` や `.tombi.toml` があれば、その設定を優先します。
+
+#### Cargo.toml
 
 `plugins/crates.nix` で crates.nvim を有効にし、Neovim 標準の補完でクレート名・バージョン・features の候補を表示します。候補の取得には curl を使い、入力中のクレート名を crates.io に問い合わせます。
 
-`lsp/tombi.nix` は Tombi の内蔵 Cargo スキーマを使い、`Cargo.toml` の保存時に `[dependencies]`、`[dev-dependencies]`、`[build-dependencies]` のキーをアルファベット順に並べます。空行で区切ったグループと `features` の順序は維持します。
+依存関係の名前を入力している間は、Tombi の記号候補と置き換え範囲が競合するため、クレート名の補完を優先します。`Ctrl+X Ctrl+O` でも同じ候補が出ます。`Tab` で選んで `Enter` で確定すると入力途中の名前が置き換わり、`Ctrl+E` でキャンセルすると入力した文字が残ります。
 
-`Cargo.toml` は TOML 1.0 形式で整形し、長い `features` 配列を含む依存関係の書式を保ちます。これらの既定値は Neovim 内でのみ有効です。プロジェクトの `tombi.toml` や `.tombi.toml` があれば、その設定を優先します。
+Tombi の内蔵 Cargo スキーマを使い、`[dependencies]`、`[dev-dependencies]`、`[build-dependencies]` のキーを空行で区切ったグループごとにアルファベット順に並べます。依存関係の `features` 配列も並べ替えます。長い配列を含む依存関係の改行を保つため、`Cargo.toml` は TOML 1.0 形式で整形します。
 
 ## 標準補完・キー
 

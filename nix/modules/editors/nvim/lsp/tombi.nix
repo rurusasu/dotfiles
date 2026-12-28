@@ -14,9 +14,18 @@
         enable = true;
         package = null;
         config.settings.tombi = {
+          files = {
+            include = [ "**/*.toml" ];
+            respect-ignore-files = false;
+          };
+          lsp = {
+            completion.enabled = true;
+            diagnostic.enabled = true;
+            formatting.enabled = true;
+          };
           schema.format.rules = {
-            array-values-order.enabled = false;
-            table-keys-order.enabled = false;
+            array-values-order.enabled = true;
+            table-keys-order.enabled = true;
           };
           schemas = [
             {
