@@ -320,7 +320,7 @@ macOS が再起動を求めたら端末アプリを `⌘Q` で終了して開き
 
 Dock の固定アプリと順序は `nix/modules/dock/default.nix` が管理します。
 macOS 27 の標準「アプリ」（`/System/Applications/Apps.app`）を先頭に置き、
-Nix package の ChatGPT・Dia・Ghostty の順に固定します。
+ChatGPT・Dia・Rex・Pi Roam・Obsidian の順に固定します。
 追加の固定フォルダーと最近使ったアプリは表示しません。
 Finder・ゴミ箱・起動中のアプリの表示は固定アプリの一覧とは別です。
 

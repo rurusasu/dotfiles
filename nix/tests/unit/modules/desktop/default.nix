@@ -43,7 +43,8 @@ in
         "/System/Applications/Apps.app"
         "/Volumes/Home/alice/Applications/Managed Apps/ChatGPT.app"
         "/Volumes/Home/alice/Applications/Managed Apps/Dia.app"
-        "/Volumes/Home/alice/Applications/Managed Apps/Ghostty.app"
+        "/Volumes/Home/alice/Applications/Managed Apps/Rex.app"
+        "/Volumes/Home/alice/Applications/Managed Apps/Pi Roam.app"
         "/Volumes/Home/alice/Applications/Managed Apps/Obsidian.app"
       ];
       shortcuts = {

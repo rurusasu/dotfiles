@@ -16,7 +16,8 @@ let
   applications =
     application config.programs.chatgpt "ChatGPT"
     ++ application config.programs.dia "Dia"
-    ++ application config.programs.ghostty "Ghostty"
+    ++ application config.programs.rex "Rex"
+    ++ application config.programs.pi-roam "Pi Roam"
     ++ application config.programs.obsidian "Obsidian";
 in
 {
@@ -47,7 +48,9 @@ in
               's|^path: *\(/nix/store/[^/]*/Applications/[^/]*\.app\) (.*$|\1|p' | \
               while IFS= read -r app; do
                 case "$app" in
-                  ${lib.concatMapStringsSep "|" (app: "*/${builtins.baseNameOf app}") applications})
+                  ${
+                    lib.concatMapStringsSep "|" (app: "*/${lib.escapeShellArg (builtins.baseNameOf app)}") applications
+                  })
                     run "$lsregister" -u "$app"
                     ;;
                 esac
