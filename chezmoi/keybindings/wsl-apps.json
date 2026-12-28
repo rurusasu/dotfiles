@@ -78,8 +78,8 @@
     "virtualKey": 191
   },
   {
-    "action": "messenger-signal",
-    "command": "signal-desktop",
+    "action": "messenger-beeper",
+    "command": "beeper",
     "modifiers": 1,
     "virtualKey": 71
   },

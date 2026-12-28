@@ -242,6 +242,12 @@ verify)
   /usr/bin/codesign --verify --deep --strict \
     --test-requirement='=identifier "com.1password.1password" and anchor apple generic and certificate leaf[subject.OU] = "2BUA8C4S2C"' \
     /Applications/1Password.app
+  # Check both pinned and unpinned apps without launching them on the runner.
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -dump |
+    sed -n 's|^path: *\(.*\.app\) (.*$|\1|p' >"$CI_STATE/registered-apps.txt"
+  for app in "$HOME/Applications/Home Manager Apps/"*.app; do
+    grep -Fx "$app" "$CI_STATE/registered-apps.txt"
+  done
   /bin/zsh -lic 'hermes --version'
   [[ -L "$HOME/Applications/Hermes Agent.app" ]]
   /usr/bin/codesign --verify --deep --strict "$HOME/Applications/Hermes Agent.app"

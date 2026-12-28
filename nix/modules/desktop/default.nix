@@ -5,6 +5,7 @@
   ...
 }:
 let
+  inherit (config.targets.darwin) copyApps;
   trackpad = {
     Clicking = true;
     TrackpadRightClick = true;
@@ -15,6 +16,14 @@ in
 
   config = lib.mkMerge [
     { dotfiles.desktop.enable = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin true; }
+    (lib.mkIf (pkgs.stdenv.hostPlatform.isDarwin && copyApps.enable) {
+      home.activation.registerCopiedApplications = lib.hm.dag.entryAfter [ "copyApps" ] ''
+        for app in ${lib.escapeShellArg "${config.home.homeDirectory}/${copyApps.directory}"}/*.app; do
+          [[ -d "$app" ]] || continue
+          run /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app"
+        done
+      '';
+    })
     (lib.mkIf (config.dotfiles.desktop.enable && pkgs.stdenv.hostPlatform.isDarwin) {
       targets.darwin.defaults = {
         "com.apple.AppleMultitouchTrackpad" = trackpad;
@@ -43,7 +52,7 @@ in
             "setDarwinDefaults"
             "globalZoomShortcut"
             "omarchySymbolicHotkeys"
-            "dockRegisterApplications"
+            "registerCopiedApplications"
           ]
           ''
             if /usr/bin/pgrep -u "$UID" -x Dock >/dev/null; then
