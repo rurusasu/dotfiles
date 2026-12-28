@@ -342,14 +342,11 @@
               key = "<CR>";
               action.__raw = ''
                 function()
-                    if vim.fn.pumvisible() == 1 then
-                        return vim.fn.complete_info({ "selected" }).selected >= 0 and "<C-y>" or "<C-e><CR>"
-                    end
-                    return "<CR>"
+                    return vim.fn.pumvisible() == 1 and "<C-e><CR>" or "<CR>"
                 end
               '';
               options = {
-                desc = "Accept selected completion or newline";
+                desc = "Cancel completion and insert newline";
                 expr = true;
               };
             }
@@ -362,7 +359,7 @@
               action.__raw = ''
                 function()
                     if vim.fn.pumvisible() == 1 then
-                        return "<C-n>"
+                        return vim.fn.complete_info({ "selected" }).selected >= 0 and "<C-y>" or "<Down><C-y>"
                     end
                     if vim.snippet.active({ direction = 1 }) then
                         vim.schedule(function() vim.snippet.jump(1) end)
@@ -372,7 +369,7 @@
                 end
               '';
               options = {
-                desc = "Completion or snippet navigation";
+                desc = "Accept completion or jump to next snippet field";
                 expr = true;
               };
             }

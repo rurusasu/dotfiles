@@ -53,7 +53,7 @@ Nix は継承先のクエリ（ecma、jsx、html_tags など）も閉包に含�
 | JS / TS などの整形     | oxfmt                  | 上流の定義で Oxfmt または Vite+ のプロジェクトを検出         |
 | JS / TS lint           | oxlint                 | 上流の project-local cmd、設定ファイル検出、Astro 対応を維持 |
 | YAML                   | yaml-language-server   | Nix                                                          |
-| TOML                   | taplo                  | Nix                                                          |
+| TOML                   | tombi                  | Nix                                                          |
 | Shell                  | bash-language-server   | Nix                                                          |
 | Lua                    | lua-language-server    | Lua LS と StyLua を導入                                      |
 | Markdown               | marksman               | Nix                                                          |
@@ -72,6 +72,20 @@ TypeScript の型解析と補完は `tsc` が担当します。サーバーの r
 
 個人の `~/.dotfiles` や特定ホストの NixOS options を補完対象にする設定は追加しません。Nix フォーマットには nixfmt が別途必要です。
 
+### TOML の診断・補完・整形
+
+`lsp/tombi.nix` で Tombi の言語サーバーを有効にします。Neovim で開くすべての `*.toml` が lint 診断・補完・保存時整形の対象です。サブディレクトリや `.gitignore` に含まれるファイルも対象です。対応するスキーマに並び順の指定があれば、保存時にテーブルのキーと配列の値を並べ替えます。
+
+これらは Neovim の既定値です。プロジェクトの `tombi.toml` や `.tombi.toml` があれば、その設定を優先します。
+
+#### Cargo.toml
+
+`plugins/crates.nix` で crates.nvim を有効にし、Neovim 標準の補完でクレート名・バージョン・features の候補を表示します。候補の取得には curl を使い、入力中のクレート名を crates.io に問い合わせます。
+
+依存関係の名前を入力している間は、Tombi の記号候補と置き換え範囲が競合するため、クレート名の補完を優先します。`Ctrl+X Ctrl+O` でも同じ候補が出ます。`↑` / `↓` で選んで `Tab` で確定すると入力途中の名前が置き換わり、`Ctrl+E` でキャンセルすると入力した文字が残ります。
+
+Tombi の内蔵 Cargo スキーマを使い、`[dependencies]`、`[dev-dependencies]`、`[build-dependencies]` のキーを空行で区切ったグループごとにアルファベット順に並べます。依存関係の `features` 配列も並べ替えます。長い配列を含む依存関係の改行を保つため、`Cargo.toml` は TOML 1.0 形式で整形します。
+
 ## 標準補完・キー
 
 nvim-cmp、cmp source 群、LuaSnip、friendly-snippets は使用しません。LSP の snippet は標準 `vim.snippet` で展開・移動します。LuaSnip 独自 snippet 集の互換は提供しません。
@@ -81,9 +95,10 @@ nvim-cmp、cmp source 群、LuaSnip、friendly-snippets は使用しません。
 | LSP 補完                                   | `Ctrl+X Ctrl+O`、または届く端末では `Ctrl+Space` |
 | バッファ語補完                             | `Ctrl+N/P`                                       |
 | パス補完                                   | `Ctrl+X Ctrl+F`                                  |
-| 候補選択／snippet 移動                     | `Tab / Shift+Tab`                                |
-| 選択候補確定                               | `Enter` / `Ctrl+Y`                               |
-| 未選択時の改行                             | `Enter`（先頭候補を勝手に確定しない）            |
+| 候補選択                                   | `↓` / `↑`                                        |
+| 候補確定                                   | `Tab`（未選択なら先頭候補）/ `Ctrl+Y`（選択時）  |
+| 改行                                       | `Enter`（補完中は候補をキャンセル）              |
+| snippet 移動                               | 補完メニューを閉じた状態で `Tab` / `Shift+Tab`   |
 | 補完キャンセル                             | `Ctrl+E`                                         |
 | コメント                                   | `gc` / `gcc`                                     |
 | 参照・rename・action・implementation・type | `grr / grn / gra / gri / grt`                    |
