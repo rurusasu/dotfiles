@@ -78,6 +78,8 @@ TypeScript の型解析と補完は `tsc` が担当します。サーバーの r
 
 これらは Neovim の既定値です。プロジェクトの `tombi.toml` や `.tombi.toml` があれば、その設定を優先します。
 
+Tombi が編集中のファイルの診断を返せる場合は、Neovim が取得した結果を使います。整形に失敗したときの通知との重複を防ぎ、修正した行に古いエラーが残らないようにします。
+
 #### Cargo.toml
 
 `plugins/crates.nix` で crates.nvim を有効にし、Neovim 標準の補完でクレート名・バージョン・features の候補を表示します。候補の取得には curl を使い、入力中のクレート名を crates.io に問い合わせます。
@@ -108,7 +110,9 @@ nvim-cmp、cmp source 群、LuaSnip、friendly-snippets は使用しません。
 
 Herdr の terminal prefix も `Ctrl+Space` です。Neovim に届かない環境では `Ctrl+X Ctrl+O` を使ってください。Ghostty の分割・タブ操作キーは割り当てず、ターミナル内の区画は Herdr で管理します。
 
-`-` は現在のファイルの親ディレクトリを Oil で開き、`Space d e` は診断を表示します。`Space Space` は fuzzy file search、`Space g g` は Lazygit、`Space s g` はファイル検索です。
+行番号の左にエラーは `E`、警告は `W`、情報は `I`、ヒントは `H` と表示します。同じ行に複数の診断がある場合は、最も重大なものを優先します。`]d` で次の診断、`[d` で前の診断に移動し、`Space d e` でその行の詳細を確認できます。
+
+`-` は現在のファイルの親ディレクトリを Oil で開きます。`Space Space` は fuzzy file search、`Space g g` は Lazygit、`Space s g` はファイル検索です。
 
 `Space f g` の検索結果は `Tab` で選択し、`Ctrl+Q` で Quickfix に送れます。選択がなければ候補全体を送ります。`[q` / `]q` で検索画面を開き直さずに前後の結果を移動できます。
 
