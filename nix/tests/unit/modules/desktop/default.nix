@@ -51,7 +51,7 @@ in
         cmd-enter = "exec-and-forget /usr/bin/open -a '/Volumes/Home/alice/Applications/Managed Apps/Ghostty.app'";
         cmd-shift-enter = "exec-and-forget /usr/bin/open -a '/Volumes/Home/alice/Applications/Managed Apps/Dia.app'";
         cmd-shift-a = "exec-and-forget /usr/bin/open -a '/Volumes/Home/alice/Applications/Managed Apps/ChatGPT.app'";
-        cmd-shift-g = "exec-and-forget /usr/bin/open -a '/Volumes/Home/alice/Applications/Managed Apps/Signal.app'";
+        cmd-shift-g = "exec-and-forget /usr/bin/open -b com.automattic.beeper.desktop";
         cmd-shift-m = "exec-and-forget /usr/bin/open -a '/Volumes/Home/alice/Applications/Managed Apps/Spotify.app'";
         cmd-shift-o = "exec-and-forget /usr/bin/open -a '/Volumes/Home/alice/Applications/Managed Apps/Obsidian.app'";
         cmd-shift-slash = "exec-and-forget /usr/bin/open -a /Applications/1Password.app";

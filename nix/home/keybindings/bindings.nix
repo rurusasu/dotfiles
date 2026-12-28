@@ -36,7 +36,7 @@ let
     (bind "email" "e" shifted)
     (bind "ai" "a" shifted)
     (bind "passwords" "slash" shifted)
-    (bind "messenger-signal" "g" shifted)
+    (bind "messenger-beeper" "g" shifted)
     (bind "messenger-google" "g" (shifted ++ [ "ctrl" ]))
     (bind "messenger-whatsapp" "g" (shifted ++ [ "alt" ]))
     (bind "docker" "d" shifted)

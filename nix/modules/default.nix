@@ -43,7 +43,6 @@
     ./shells/plugins/zsh-patina
     ./shells/powershell
     ./shells/zsh
-    ./signal-desktop
     ./spotify
     ./ssh
     ./steam

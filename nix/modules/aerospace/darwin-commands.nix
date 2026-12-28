@@ -8,7 +8,7 @@
   dia,
   obsidian,
   onepassword,
-  signal,
+  beeperEnabled,
   spotify,
   btop,
 }:
@@ -28,7 +28,6 @@ in
   files = launch "Finder";
   notes = launch obsidian;
   music = launch spotify;
-  messenger-signal = launch signal;
   ai = launch chatgpt;
   passwords = launch onepassword;
   help = "${launch "TextEdit"} ${pkgs.writeText "omarchy-macos-keybindings.txt" (builtins.readFile ../../../docs/chezmoi/omarchy-macos.md)}";
@@ -38,4 +37,8 @@ in
       launch "Activity Monitor"
     else
       "/usr/bin/open -n -a ${lib.escapeShellArg ghostty} --args -e ${lib.escapeShellArg btop}";
+}
+// lib.optionalAttrs beeperEnabled {
+  # The running Beeper may be newer than the Home Manager copy.
+  messenger-beeper = "/usr/bin/open -b com.automattic.beeper.desktop";
 }

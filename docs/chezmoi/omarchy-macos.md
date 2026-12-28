@@ -30,7 +30,7 @@ native NixOS、Windows デスクトップ、WSL の対応範囲は [共通定義
 | ⌘Enter                                  | Ghostty 起動                                                 |
 | ⌘Shift Enter / ⌘Shift B                 | Dia 起動                                                     |
 | ⌘Shift F/A                              | Finder / ChatGPT                                             |
-| ⌘Shift O/M/G                            | Obsidian / Spotify / Signal Desktop                          |
+| ⌘Shift O/M/G                            | Obsidian / Spotify / Beeper Desktop                          |
 | ⌘Shift T                                | Ghostty で btop                                              |
 | ⌘Shift /                                | 1Password                                                    |
 | ⌘Space / ⌘Option Space                  | Spotlight / Finder で検索                                    |

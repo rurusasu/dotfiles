@@ -37,6 +37,9 @@ in
               passwords = "1password";
               help = "${terminal} -e less ${../../../docs/chezmoi/omarchy.md}";
               activity = "${terminal} -e top";
+            }
+            // lib.optionalAttrs config.programs.beeper.enable {
+              messenger-beeper = lib.getExe config.programs.beeper.package;
             };
           }).bindings;
       };

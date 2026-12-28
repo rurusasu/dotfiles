@@ -41,7 +41,7 @@ let
       "--app=https://chatgpt.com/"
     ];
     passwords = [ "1password" ];
-    messenger-signal = [ "signal-desktop" ];
+    messenger-beeper = [ "beeper" ];
     messenger-google = [
       "google-chrome"
       "--app=https://messages.google.com/web/"
