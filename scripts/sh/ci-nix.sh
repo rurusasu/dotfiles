@@ -242,6 +242,9 @@ verify)
   /usr/bin/codesign --verify --deep --strict \
     --test-requirement='=identifier "com.1password.1password" and anchor apple generic and certificate leaf[subject.OU] = "2BUA8C4S2C"' \
     /Applications/1Password.app
+  # Check an app outside the Dock without launching it on the runner.
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -dump |
+    grep -F " $HOME/Applications/Home Manager Apps/Pi Roam.app ("
   /bin/zsh -lic 'hermes --version'
   [[ -L "$HOME/Applications/Hermes Agent.app" ]]
   /usr/bin/codesign --verify --deep --strict "$HOME/Applications/Hermes Agent.app"

@@ -5,11 +5,13 @@
 
 ## アプリの起動先
 
-Home Manager のアプリコピーが有効な場合、Dock の ChatGPT・Dia・Ghostty・Obsidian と
-AeroSpace の対応するショートカットはコピー先の `.app` を起動します。
-通常は `~/Applications/Home Manager Apps/` です。
-コピー後にはこれらのアプリの Nix store 内の LaunchServices 登録を解除し、
-コピー先を登録します。Nix store のパッケージ本体と ChatGPT 同梱 Codex CLI は引き続き使用します。
+Home Manager の `targets.darwin.copyApps` が有効な場合、反映のたびにコピー先の直下にある
+すべての `.app` を LaunchServices に登録します。既定のコピー先は
+`~/Applications/Home Manager Apps/` です。Dock に固定していない Pi Roam も登録対象です。
+
+Dock の ChatGPT・Dia・Ghostty・Obsidian と AeroSpace の対応するショートカットは
+コピー先の `.app` を起動します。この4本はコピー先を登録する前に Nix store 内のアプリの登録を解除します。
+Nix store のパッケージ本体と ChatGPT 同梱 Codex CLI は引き続き使用します。
 
 ## Steam
 

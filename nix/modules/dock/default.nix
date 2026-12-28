@@ -38,11 +38,10 @@ in
       showLaunchpadGestureEnabled = false;
     };
 
-    home.activation.dockRegisterApplications =
+    home.activation.unregisterStoreDockApplications =
       lib.mkIf (config.targets.darwin.copyApps.enable && applications != [ ])
         (
-          lib.hm.dag.entryAfter [ "copyApps" ] ''
-            # Register the copied Dock applications instead of store generations.
+          lib.hm.dag.entryBetween [ "registerCopiedApplications" ] [ "copyApps" ] ''
             lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
             "$lsregister" -dump | /usr/bin/sed -n \
               's|^path: *\(/nix/store/[^/]*/Applications/[^/]*\.app\) (.*$|\1|p' | \
@@ -53,9 +52,6 @@ in
                     ;;
                 esac
               done
-            for app in ${lib.escapeShellArgs applications}; do
-              run "$lsregister" -f "$app"
-            done
           ''
         );
   };
