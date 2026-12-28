@@ -7,6 +7,7 @@
 {
   imports = [
     ./catppuccin.nix
+    ./crates.nix
     ./gitsigns.nix
     ./incline.nix
     ./indent-blankline.nix

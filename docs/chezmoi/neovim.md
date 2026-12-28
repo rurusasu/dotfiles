@@ -53,7 +53,7 @@ Nix は継承先のクエリ（ecma、jsx、html_tags など）も閉包に含�
 | JS / TS などの整形     | oxfmt                  | 上流の定義で Oxfmt または Vite+ のプロジェクトを検出         |
 | JS / TS lint           | oxlint                 | 上流の project-local cmd、設定ファイル検出、Astro 対応を維持 |
 | YAML                   | yaml-language-server   | Nix                                                          |
-| TOML                   | taplo                  | Nix                                                          |
+| TOML                   | tombi                  | Nix                                                          |
 | Shell                  | bash-language-server   | Nix                                                          |
 | Lua                    | lua-language-server    | Lua LS と StyLua を導入                                      |
 | Markdown               | marksman               | Nix                                                          |
@@ -71,6 +71,14 @@ TypeScript の型解析と補完は `tsc` が担当します。サーバーの r
 各サーバーの解析・整形動作は上流の設定に従います。dotfiles 側で Clippy の実行条件を追加したり、保存時にテストを起動したりはしません。
 
 個人の `~/.dotfiles` や特定ホストの NixOS options を補完対象にする設定は追加しません。Nix フォーマットには nixfmt が別途必要です。
+
+### Cargo.toml の補完と整形
+
+`plugins/crates.nix` で crates.nvim を有効にし、Neovim 標準の補完でクレート名・バージョン・features の候補を表示します。候補の取得には curl を使い、入力中のクレート名を crates.io に問い合わせます。
+
+`lsp/tombi.nix` は Tombi の内蔵 Cargo スキーマを使い、`Cargo.toml` の保存時に `[dependencies]`、`[dev-dependencies]`、`[build-dependencies]` のキーをアルファベット順に並べます。空行で区切ったグループと `features` の順序は維持します。
+
+`Cargo.toml` は TOML 1.0 形式で整形し、長い `features` 配列を含む依存関係の書式を保ちます。これらの既定値は Neovim 内でのみ有効です。プロジェクトの `tombi.toml` や `.tombi.toml` があれば、その設定を優先します。
 
 ## 標準補完・キー
 

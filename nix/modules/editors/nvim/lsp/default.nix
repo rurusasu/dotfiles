@@ -11,7 +11,7 @@
     ./powershell_es.nix
     ./ruff.nix
     ./rust_analyzer.nix
-    ./taplo.nix
+    ./tombi.nix
     ./tsc.nix
     ./ty.nix
     ./yamlls.nix
