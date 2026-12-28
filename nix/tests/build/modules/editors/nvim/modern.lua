@@ -1,28 +1,23 @@
--- Run with: nvim --headless -u NONE -l nix/tests/build/modules/editors/nvim/modern.lua
+-- Run with the generated Neovim configuration.
 
 assert(vim.fn.maparg("<C-y>", "i") == "", "native completion acceptance must remain available")
 
--- Exercise expression mappings without depending on a terminal's key encoding.
-local enter = vim.fn.maparg("<CR>", "i", false, true).callback
+vim.keymap.set("i", "<F12>", function()
+    vim.fn.complete(1, { "alpha", "alpine" })
+end, { buffer = true })
+local function complete(keys)
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { "" })
+    vim.api.nvim_feedkeys(vim.keycode("ial<F12>" .. keys .. "<Esc>"), "xt", false)
+    return vim.fn.getline(1, "$")
+end
+
+assert(vim.deep_equal(complete("<Down><Down><Tab>"), { "alpine" }), "Tab must accept the highlighted item")
+assert(vim.deep_equal(complete("<Tab><CR>"), { "alpha", "" }), "Tab must accept the first item if none is selected")
+assert(vim.deep_equal(complete("<Down><CR>"), { "al", "" }), "Enter must cancel completion and start a new line")
+
 local tab = vim.fn.maparg("<Tab>", "i", false, true).callback
 local backtab = vim.fn.maparg("<S-Tab>", "i", false, true).callback
-local pumvisible, complete_info = vim.fn.pumvisible, vim.fn.complete_info
-vim.fn.pumvisible = function()
-    return 1
-end
-vim.fn.complete_info = function()
-    return { selected = -1 }
-end
-assert(enter() == "<C-e><CR>", "unselected popup must not accept its first item")
-vim.fn.complete_info = function()
-    return { selected = 0 }
-end
-assert(enter() == "<C-y>")
-assert(tab() == "<C-n>" and backtab() == "<C-p>")
-vim.fn.pumvisible = function()
-    return 0
-end
-assert(enter() == "<CR>" and tab() == "<Tab>")
+assert(tab() == "<Tab>", "Tab must indent outside completion and snippets")
 local active, jump = vim.snippet.active, vim.snippet.jump
 local jumped
 vim.snippet.active = function(opts)
@@ -38,7 +33,6 @@ assert(
     end),
     "snippet navigation must execute"
 )
-vim.fn.pumvisible, vim.fn.complete_info = pumvisible, complete_info
 vim.snippet.active, vim.snippet.jump = active, jump
 
 print("Neovim native configuration checks passed")
