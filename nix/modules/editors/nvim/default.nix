@@ -39,6 +39,7 @@
               timeout = 150;
             };
           };
+          diagnostic.settings.severity_sort = true;
           opts = {
             completeopt = [
               "menu"
@@ -47,10 +48,10 @@
               "popup"
             ];
             fillchars.__raw = ''vim.tbl_extend("force", vim.opt.fillchars:get(), { stl = "─", stlnc = "─" })'';
-            # 行番号は絶対値と相対値を表示する。
+            # 診断や Git の印を絶対行番号と相対行番号の左に表示する。
             number = true;
             relativenumber = true;
-            statuscolumn = "%{v:lnum}  %=%{v:relnum?printf('%3d', v:relnum):'   '} ";
+            statuscolumn = "%s%{v:lnum}  %=%{v:relnum?printf('%3d', v:relnum):'   '} ";
 
             # インデントと矩形選択。
             tabstop = 2;

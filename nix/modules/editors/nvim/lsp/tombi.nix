@@ -13,6 +13,17 @@
       lsp.servers.tombi = {
         enable = true;
         package = null;
+        # Tombi also pushes syntax errors when formatting fails. Pull diagnostics
+        # track edits, while the formatter's separate copy can outlive the error.
+        config.handlers."textDocument/publishDiagnostics".__raw = ''
+          function(err, params, ctx, config)
+              local client = vim.lsp.get_client_by_id(ctx.client_id)
+              if client and client:supports_method("textDocument/diagnostic") then
+                  return
+              end
+              return vim.lsp.handlers["textDocument/publishDiagnostics"](err, params, ctx, config)
+          end
+        '';
         config.settings.tombi = {
           files = {
             include = [ "**/*.toml" ];
