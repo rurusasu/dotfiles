@@ -17,6 +17,16 @@
       lsp.servers.rust_analyzer = {
         enable = true;
         package = null;
+        # Extend triggers before Nixvim enables native completion on LspAttach.
+        config.on_init.__raw = ''
+          function(client)
+              local provider = client.server_capabilities.completionProvider
+              if provider then
+                  local chars = vim.split("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_", "")
+                  provider.triggerCharacters = vim.list_extend(provider.triggerCharacters or {}, chars)
+              end
+          end
+        '';
       };
     };
   };

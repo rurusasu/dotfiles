@@ -106,7 +106,9 @@ nvim-cmp、cmp source 群、LuaSnip、friendly-snippets は使用しません。
 | 参照・rename・action・implementation・type | `grr / grn / gra / gri / grt`                    |
 | 定義・hover                                | `gd` / `K`                                       |
 
-標準の自動補完はサーバーの trigger character に従います。cmp のようにあらゆる文字入力で複数 source を同時検索する構成ではありません。`completeopt=menu,menuone,noselect,popup` により説明 popup と明示選択を使います。autopairs の Enter 上書きを無効にし、insert-mode の `Ctrl+Y` を redo で奪わないようにしています。
+自動補完は各言語サーバーが指定した文字の入力で始まります。Rust では英数字と `_` も対象に加え、`use tower_s` のようにクレート名を入力している途中でも候補を表示します。`::` や `.` に続く補完も使えます。
+
+`completeopt=menu,menuone,noselect,popup` により説明 popup と明示選択を使います。autopairs の Enter 上書きを無効にし、insert-mode の `Ctrl+Y` を redo で奪わないようにしています。
 
 Herdr の terminal prefix も `Ctrl+Space` です。Neovim に届かない環境では `Ctrl+X Ctrl+O` を使ってください。Ghostty の分割・タブ操作キーは割り当てず、ターミナル内の区画は Herdr で管理します。
 
