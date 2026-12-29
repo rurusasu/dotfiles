@@ -33,7 +33,9 @@ done <<<"$releases"
 export DOTFILES_FLAKE_LOCK="$stage/updated.lock"
 nix "${nix_options[@]}" flake update --flake "$flake_ref" \
   --reference-lock-file "$lock_file" --output-lock-file "$DOTFILES_FLAKE_LOCK" "${overrides[@]}"
-resolve_input normalized >"$stage/flake.lock"
+# shellcheck source=scripts/sh/lib/flake-lock.sh
+. "$flake_root/scripts/sh/lib/flake-lock.sh"
+eval_flake_lock "$flake_root" normalized >"$stage/flake.lock"
 if ! cmp -s "$lock_file" "$stage/flake.lock"; then
   chmod 644 "$stage/flake.lock"
   mv "$stage/flake.lock" "$lock_file"

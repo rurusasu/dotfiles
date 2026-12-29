@@ -58,6 +58,12 @@ if ! load_nix; then
   }
 fi
 
+if [[ -z ${DOTFILES_FLAKE_REF:-} ]]; then
+  # shellcheck source=scripts/sh/lib/flake-lock.sh
+  . "$ROOT/scripts/sh/lib/flake-lock.sh"
+  eval_flake_lock "$ROOT" check --offline
+fi
+
 if [[ $installer == home-manager ]]; then
   case "$arch" in
   x86_64) system=x86_64-linux ;;
