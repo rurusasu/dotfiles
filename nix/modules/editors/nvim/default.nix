@@ -70,7 +70,7 @@
 
             # 表示とマウス操作。
             mouse = "a";
-            cmdheight = 0;
+            cmdheight = 1;
             termguicolors = true;
             signcolumn = "yes";
             cursorline = true;
