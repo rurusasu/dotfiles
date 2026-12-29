@@ -93,7 +93,8 @@ Herdr は [Omarchy 公式の配列](https://github.com/omacom/omarchy/blob/quatt
   - `Shift+H/L`: 前 / 次の buffer、`Space b d`: buffer を閉じる
   - `Space d e`: 診断表示
   - Oil 内: 標準のバッファ編集で名前を追加・変更、行を削除・移動し、`:w` で反映する。ディレクトリ追加は名前の末尾に `/` を付け、削除は trash に送る
-  - Oil の標準キー: `Ctrl+S` で縦分割、`Ctrl+H` で横分割、`Ctrl+T` で新規タブ、`Ctrl+C` で閉じる、`g?` でヘルプ、`g.` で隠しファイル切替、`Ctrl+L` で再読み込み（Oil 内では window 移動より優先）
+  - Oil の標準キー: `Ctrl+S` で縦分割、`Ctrl+H` で横分割、`Ctrl+T` で新規タブ、`Ctrl+C` で閉じる、`g?` でヘルプ、`g.` で隠しファイル切替
+  - Oil 内でも `Ctrl+L` で右のウィンドウへ移動し、`Space r r` でディレクトリを再読み込みする
   - Oil 内の `Esc` にも標準の `actions.close` を割り当てる
   - Oil 内の `gy` はパスをコピー、`gd` は権限・サイズ・更新日時を切り替え、`Ctrl+P` は内容をプレビュー
   - `gc/gcc`: 標準コメント、`grr/grn/gra/gri/grt`: 標準 LSP 操作

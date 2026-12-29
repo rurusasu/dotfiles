@@ -41,6 +41,8 @@
             view_options.show_hidden = true;
             keymaps = {
               "<Esc>" = "actions.close";
+              "<C-l>" = false;
+              "<leader>rr" = "actions.refresh";
               gy = {
                 __unkeyed-1 = "actions.yank_entry";
                 opts.modify = ":.";
