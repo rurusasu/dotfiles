@@ -49,6 +49,23 @@
       autoGroups.DotfilesLsp.clear = true;
       autoCmd = [
         {
+          event = "InsertCharPre";
+          group = "DotfilesLsp";
+          # Request completion after the identifier character reaches the buffer.
+          callback.__raw = ''
+            function(event)
+                if vim.bo[event.buf].filetype ~= "rust" then return end
+                if not vim.v.char:match("^[%w_]$") or vim.fn.pumvisible() == 1 then return end
+                if #vim.lsp.get_clients({ bufnr = event.buf, method = "textDocument/completion" }) == 0 then return end
+                vim.schedule(function()
+                    if vim.api.nvim_get_current_buf() == event.buf and vim.api.nvim_get_mode().mode == "i" then
+                        vim.lsp.completion.get()
+                    end
+                end)
+            end
+          '';
+        }
+        {
           event = "BufWritePre";
           group = "DotfilesLsp";
           command = "lua vim.lsp.buf.format({ timeout_ms = 10000 })";
