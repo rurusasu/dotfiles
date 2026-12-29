@@ -48,25 +48,35 @@ Nix は継承先のクエリ（ecma、jsx、html_tags など）も閉包に含�
 | Nix                    | nixd                   | nixfmt による保存時整形                                      |
 | Go                     | gopls                  | Go toolchain と gopls を導入                                 |
 | Rust                   | rust-analyzer          | rustup・rustfmt と rust-analyzer を導入                      |
+| C / C++                | clangd                 | clang-tools に含まれる clangd で補完と整形                   |
 | C#                     | csharp-ls              | csharp-ls が使う .NET SDK、保存時整形                        |
-| JS / TS                | tsc (TS7+)             | 上流の TS7 LSP 定義に固定                                    |
+| JS / TS / JSX / TSX    | tsc (TS7+)             | 型解析、補完、整形                                           |
 | JS / TS などの整形     | oxfmt                  | 上流の定義で Oxfmt または Vite+ のプロジェクトを検出         |
 | JS / TS lint           | oxlint                 | 上流の project-local cmd、設定ファイル検出、Astro 対応を維持 |
-| YAML                   | yaml-language-server   | Nix                                                          |
-| TOML                   | tombi                  | Nix                                                          |
-| Shell                  | bash-language-server   | Nix                                                          |
+| HTML                   | html                   | vscode-langservers-extracted で補完と整形                    |
+| CSS / SCSS / Less      | cssls                  | vscode-langservers-extracted で補完と整形                    |
+| JSON / JSONC           | jsonls                 | スキーマに応じた候補と整形                                   |
+| YAML                   | yaml-language-server   | スキーマに応じた候補と整形                                   |
+| TOML                   | tombi                  | スキーマに応じた候補と整形                                   |
+| Shell                  | bash-language-server   | shfmt で整形                                                 |
+| PowerShell             | powershell_es          | PowerShell Editor Services で補完と整形                      |
 | Lua                    | lua-language-server    | Lua LS と StyLua を導入                                      |
-| Markdown               | marksman               | Nix                                                          |
+| Markdown               | marksman / rumdl       | リンクや見出しの補完、rumdl による診断と整形                 |
+| SQL                    | sqls                   | SQL キーワードの補完と整形                                   |
 | Python lint/format     | ruff                   | hover は ty に任せる                                         |
 | Python type/completion | ty                     | ty.toml / pyproject.toml などを root とする                  |
 
-TypeScript の型解析と補完は `tsc` が担当します。サーバーの root 判定と起動引数は nvim-lspconfig の上流定義に従います。
+SQL キーワードの補完と整形はデータベースに接続せずに使えます。接続設定がないと `sqls` は `no database connection` と通知します。実際のテーブル名や列名を候補に出すには [sqls の接続設定](https://github.com/sqls-server/sqls#configuration) が必要です。dotfiles に接続先や認証情報は含めません。
 
 ### TS7 終了時の未解決警告
 
 2026-09-06 の tsc 7.0.2 / Neovim 0.12.5 では、正常な shutdown 要求後にも `context canceled` と exit code 1 を観測しました。dotfiles をロードせず、上流 tsc 設定だけを有効化した隔離プローブでも再現しています。接続・補完は成功していますが、終了コードまで正常とはしていません。通知を隠す workaround は追加しません。[Microsoft の過去の類似ログ](https://github.com/microsoft/typescript-go/issues/3026) は参考であり、同一原因や現在の修正予定を証明するものではありません。
 
-拡張子などから判定した filetype に応じて、設定済み・実行可能な LSP を自動起動します。保存前と手動 `Space f` の整形には、Neovim 標準の `vim.lsp.buf.format` を使います。独自のサーバー選択や優先順位は指定しません。Nix の nixfmt など、必要な外部コマンドは対応するサーバーのファイルが導入します。
+### 保存時の自動整形
+
+ファイルの保存直前に、保存対象のバッファで整形に対応する LSP が接続済みなら、`vim.lsp.buf.format` で整形を終えてから書き込みます。サーバーの起動中や整形に対応するサーバーがないときは、そのまま保存します。手動でも `Space f` で整形できます。
+
+Neovim 標準の動作に従い、整形に対応するすべてのサーバーに依頼します。たとえば Oxfmt を使う TypeScript プロジェクトでは、`tsc` と `oxfmt` の両方が整形を行うことがあります。
 
 各サーバーの解析・整形動作は上流の設定に従います。dotfiles 側で Clippy の実行条件を追加したり、保存時にテストを起動したりはしません。
 
@@ -106,7 +116,9 @@ nvim-cmp、cmp source 群、LuaSnip、friendly-snippets は使用しません。
 | 参照・rename・action・implementation・type | `grr / grn / gra / gri / grt`                    |
 | 定義・hover                                | `gd` / `K`                                       |
 
-自動補完は各言語サーバーが指定した文字の入力で始まります。Rust では英数字と `_` も対象に加え、`use tower_s` のようにクレート名を入力している途中でも候補を表示します。`::` や `.` に続く補完も使えます。
+補完に対応する LSP が接続されると、英数字と `_` の入力中に候補が自動で開きます。たとえば Rust の `use tower_s` や TypeScript の変数名を途中まで入力して、`↑` / `↓` で選び、`Tab` で確定できます。候補の内容は言語やスキーマ、カーソルの位置によって変わります。
+
+`.` や `::` などは各サーバーが指定した文字で補完を開始します。識別子の入力では [Neovim 標準の補完](https://neovim.io/doc/user/lsp/#lsp-autocompletion)を `vim.lsp.completion.get()` で呼び出します。これにより、`tsc` が受け付けない文字を補完開始文字として送るのを防ぎます。
 
 `completeopt=menu,menuone,noselect,popup` により説明 popup と明示選択を使います。autopairs の Enter 上書きを無効にし、insert-mode の `Ctrl+Y` を redo で奪わないようにしています。
 

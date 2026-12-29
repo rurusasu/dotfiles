@@ -30,7 +30,7 @@ assert(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "answer = 42", "Ruff s
 local tsbuf = vim.api.nvim_create_buf(true, false)
 vim.api.nvim_set_current_buf(tsbuf)
 vim.api.nvim_buf_set_name(tsbuf, vim.fn.tempname() .. ".ts")
-vim.api.nvim_buf_set_lines(tsbuf, 0, -1, false, { "const answer: number = 42;", "answer." })
+vim.api.nvim_buf_set_lines(tsbuf, 0, -1, false, { "const answer: number = 42;", "" })
 vim.bo.filetype = "typescript"
 assert(
     vim.wait(15000, function()
@@ -41,14 +41,23 @@ assert(
 )
 local other_server = "ts_ls"
 assert(#vim.lsp.get_clients({ bufnr = tsbuf, name = other_server }) == 0, "TypeScript servers must not attach twice")
-local tsclient = vim.lsp.get_clients({ bufnr = tsbuf, name = ts_server })[1]
-local result = assert(tsclient:request_sync("textDocument/completion", {
-    textDocument = { uri = vim.uri_from_bufnr(tsbuf) },
-    position = { line = 1, character = 7 },
-}, 10000, tsbuf))
-assert(not result.err and result.result, "TypeScript completion request must succeed")
-local items = result.result.items or result.result
-assert(#items > 0, "TypeScript LSP must return actual completion items")
+-- Let the language server respond while still in insert mode.
+vim.api.nvim_win_set_cursor(0, { 2, 0 })
+local suggested
+vim.keymap.set("i", "<F12>", function()
+    suggested = vim.wait(10000, function()
+        if vim.fn.pumvisible() == 0 then
+            return false
+        end
+        for _, item in ipairs(vim.fn.complete_info({ "items" }).items) do
+            if item.abbr == "answer" then
+                return true
+            end
+        end
+    end, 20)
+end, { buffer = tsbuf })
+vim.api.nvim_feedkeys(vim.keycode("iansw<F12><Esc>"), "xt", false)
+assert(suggested, "typing a TypeScript identifier must open LSP completion")
 for _, client in ipairs(vim.lsp.get_clients()) do
     client:stop()
 end
