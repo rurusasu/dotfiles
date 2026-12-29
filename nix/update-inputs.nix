@@ -68,18 +68,18 @@ let
   };
 
   lock = builtins.fromJSON (builtins.readFile (builtins.getEnv "DOTFILES_FLAKE_LOCK"));
-  previous = builtins.fromJSON (builtins.readFile ../flake.lock);
-  prior = previous.nodes.${previous.nodes.${previous.root}.inputs.nixpkgs};
+  releaseNames = builtins.attrNames files ++ [ "strata-release" ];
+  working = builtins.fromJSON (builtins.readFile ../flake.lock);
+  committed = builtins.getEnv "DOTFILES_COMMITTED_LOCK";
+  policy = import ./lock-policy.nix {
+    inherit working releaseNames;
+    committed = if committed == "" then working else builtins.fromJSON committed;
+  };
   # Keep the declared rolling URLs as original, and immutable URLs as locked.
   normalize =
     name: node:
-    # A lock may already include an upstream fix ahead of the rolling channel.
-    if
-      name == "nixpkgs"
-      && node.original == prior.original
-      && node.locked.lastModified < prior.locked.lastModified
-    then
-      builtins.trace "Keeping the newer locked nixpkgs revision until the channel catches up" prior
+    if name == "nixpkgs" then
+      policy.selectNixpkgs node
     else if files ? ${name} then
       assert node.locked.url == files.${name};
       assert
@@ -99,24 +99,16 @@ let
       node;
 
   resolved = builtins.listToAttrs (
-    map
-      (
-        input:
-        let
-          name = lock.nodes.${lock.root}.inputs.${input};
-        in
-        {
-          inherit name;
-          value = normalize input lock.nodes.${name};
-        }
-      )
-      (
-        builtins.attrNames files
-        ++ [
-          "nixpkgs"
-          "strata-release"
-        ]
-      )
+    map (
+      input:
+      let
+        name = lock.nodes.${lock.root}.inputs.${input};
+      in
+      {
+        inherit name;
+        value = normalize input lock.nodes.${name};
+      }
+    ) (releaseNames ++ [ "nixpkgs" ])
   );
 
   # Keep Nix's multi-line lock format without requiring jq at bootstrap.
@@ -148,6 +140,8 @@ let
       builtins.toJSON value;
 in
 {
+  # The installer checks the local lock without fetching the release feeds.
+  inherit (policy) check;
   rexFeed = inputs.rex.url;
   overrides =
     assert builtins.match "v[0-9]+[.][0-9]+[.][0-9]+" hermes.tag != null;

@@ -36,6 +36,7 @@ EOF
 write_dispatch_repo() {
   mkdir -p "$BATS_TEST_TMPDIR/repo/scripts/sh/lib"
   cp "$REPO_ROOT/scripts/sh/lib/install-options.sh" "$BATS_TEST_TMPDIR/repo/scripts/sh/lib/"
+  cp "$REPO_ROOT/scripts/sh/lib/flake-lock.sh" "$BATS_TEST_TMPDIR/repo/scripts/sh/lib/"
   cp "$REPO_ROOT/flake.lock" "$BATS_TEST_TMPDIR/repo/flake.lock"
   sed -e "s|/etc/NIXOS|$BATS_TEST_TMPDIR/NIXOS|g" \
     -e "s|\$HOME/.dotfiles|$TEST_CHECKOUT|g" \
@@ -92,6 +93,18 @@ source "$test_installer"
   [ "$status" -eq 0 ]
   grep -q '^target=install-macos.sh args=--example$' "$DISPATCH_LOG"
   [[ $TEST_CHECKOUT -ef "$BATS_TEST_TMPDIR/repo" ]]
+}
+
+@test "a rejected local lock stops installation before the platform installer runs" {
+  write_uname_stub
+  write_dispatch_repo
+  export TEST_UNAME_S=Darwin TEST_UNAME_M=arm64
+  printf '#!/usr/bin/env bash\nexit 43\n' >"$TEST_BIN/nix"
+
+  run "$BATS_TEST_TMPDIR/repo/install.sh"
+
+  [ "$status" -eq 43 ]
+  [ ! -e "$DISPATCH_LOG" ]
 }
 
 @test "macOS activates an existing Nix profile when nix is missing from PATH" {

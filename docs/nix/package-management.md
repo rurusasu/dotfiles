@@ -4,7 +4,7 @@
 
 Unix のアプリ本体は、共通の `nixpkgs` から取得することを原則とします。Home Manager で設定・連携も管理するアプリは標準の `programs.<name>.enable` と package 既定値を優先し、設定をユーザーが管理するアプリや標準 module のないアプリは `pkgs.<name>` を導入します。追加 flake や独自のダウンロード定義は、対象 OS の nixpkgs に同じアプリがない場合に限定します。
 
-Linux / Darwin で使うツールの版は `flake.lock` で一元管理します。共通の `nixpkgs-unstable` を更新すると、そこから導入するツールも一緒に更新されます。上流の修正を先に取り込んでいる場合、`task update` は同じチャネルが追いつくまで新しい方の nixpkgs revision を維持します。外部配布物は flake input にし、アプリの module には固定の版番号や特定バージョン向けの分岐を書きません。
+Linux / Darwin で使うツールの版は `flake.lock` で一元管理します。共通の `nixpkgs-unstable` を更新すると、そこから導入するツールも一緒に更新されます。`task update` は、更新候補と作業中の `flake.lock`、Git で取得できる場合は `HEAD:flake.lock` を比較します。同じチャネルの中で最も新しい nixpkgs を使うため、チャネルより先に取り込んだ上流の修正も維持できます。外部配布物は flake input にし、アプリの module には固定の版番号や特定バージョン向けの分岐を書きません。
 
 Nix は `accept-flake-config = false` とし、flake の `nixConfig` は確認なしで拒否します。Numtide / Hermes のキャッシュと署名鍵は `nix/modules/nix/settings.nix` に明示し、OS 統合環境では hosts がシステムの nix.conf、standalone では home がユーザーの nix.conf を管理します。通常の `nix flake update` で承認待ちを発生させません。
 Darwin の標準依存まで利用するため、Linux 向けの `nixos-unstable` だけを基準にしません（[公式のチャネル選択](https://nix.dev/concepts/faq.html#rolling)）。
@@ -326,7 +326,9 @@ Finder・ゴミ箱・起動中のアプリの表示は固定アプリの一覧�
 
 通常インストールは Nix のビルド・activation、ユーザー設定の反映、環境の動作確認を行います。
 application identity、署名、CLI version を独自の期待値と比較する provider 検証は廃止しました。
-依存の更新には `task update` を使います。`nix/update-inputs.nix` が公式の配布情報を調べ、`scripts/sh/update-flake-inputs.sh` が検証済みの `flake.lock` を一度だけ置き換えます。Dia、Rex、Pi Roam は版付き配布物、Hermes、Strata、zvec-grep は版付き manifest や metadata を固定します。`nix flake update` を単独で実行すると、Pi Roam のアーカイブの代わりに配布情報の JSON が固定されるため、再度 `task update` を実行してください。
+依存の更新には `task update` を使います。`nix/update-inputs.nix` が公式の配布情報を調べ、`scripts/sh/update-flake-inputs.sh` が検証済みの `flake.lock` を一度だけ置き換えます。Dia、Rex、Pi Roam は版付き配布物、Hermes、Strata、zvec-grep は版付き manifest や metadata を固定します。
+
+`nix flake update` を単独で実行すると、Pi Roam のアーカイブが配布情報の JSON に置き換わったり、nixpkgs が古い版に戻ったりすることがあります。macOS / Linux の `./install.sh` はローカルの lock をオフラインで確認し、こうした変更を検出すると反映前に停止します。`task update` で lock を修復し、`git diff -- flake.lock` で他の依存の更新も確認してから `./install.sh` を再実行します。
 
 非 NixOS Linux も `./install.sh` が通常の入口です。Home Manager の適用に追加の opt-in は不要です。
 
