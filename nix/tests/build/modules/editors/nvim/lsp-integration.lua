@@ -58,6 +58,9 @@ vim.keymap.set("i", "<F12>", function()
 end, { buffer = tsbuf })
 vim.api.nvim_feedkeys(vim.keycode("iansw<F12><Esc>"), "xt", false)
 assert(suggested, "typing a TypeScript identifier must open LSP completion")
+suggested = false
+vim.api.nvim_feedkeys(vim.keycode("A<Tab><F12><Esc>"), "xt", false)
+assert(suggested and vim.api.nvim_get_current_line() == "answ", "Tab must reopen LSP completion without inserting text")
 for _, client in ipairs(vim.lsp.get_clients()) do
     client:stop()
 end

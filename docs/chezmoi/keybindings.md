@@ -98,7 +98,8 @@ Herdr は [Omarchy 公式の配列](https://github.com/omacom/omarchy/blob/quatt
   - Oil 内の `gy` はパスをコピー、`gd` は権限・サイズ・更新日時を切り替え、`Ctrl+P` は内容をプレビュー
   - `gc/gcc`: 標準コメント、`grr/grn/gra/gri/grt`: 標準 LSP 操作
   - `Ctrl+X Ctrl+O`: LSP 補完、`Ctrl+X Ctrl+F`: パス補完、`Ctrl+N/P`: バッファ補完
-  - `Tab/Shift+Tab`: 補完選択／snippet 移動、`Enter`: 選択候補の確定（未選択なら改行）
+  - `Tab` で補完候補を開き、`↑` / `↓` で選んで `Tab` で確定する。`Enter` は候補を閉じて改行する
+  - 候補が閉じているときは `Tab` / `Shift+Tab` で snippet の入力欄を移動する。行頭では `Tab` で字下げする
   - `Space+ff/fg/fb`: ファイル検索/grep/buffers
   - `Ctrl+.`: Sidekick focus、`Space+as/ad`: CLI 選択／close
   - `Space+at/af/av/ap`: Sidekick へ位置／ファイル／選択範囲送信／prompt 選択

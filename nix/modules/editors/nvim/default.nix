@@ -366,11 +366,18 @@
                         vim.schedule(function() vim.snippet.jump(1) end)
                         return ""
                     end
-                    return "<Tab>"
+                    local before = vim.api.nvim_get_current_line():sub(1, vim.fn.col(".") - 1)
+                    if vim.fn.mode() ~= "i" or not before:find("%S") then
+                        return "<Tab>"
+                    end
+                    if #vim.lsp.get_clients({ bufnr = 0, method = "textDocument/completion" }) > 0 then
+                        return "<Cmd>lua vim.lsp.completion.get()<CR>"
+                    end
+                    return "<C-x><C-n>"
                 end
               '';
               options = {
-                desc = "Accept completion or jump to next snippet field";
+                desc = "Open or accept completion, or jump to the next snippet field";
                 expr = true;
               };
             }

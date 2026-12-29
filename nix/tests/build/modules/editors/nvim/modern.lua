@@ -23,9 +23,14 @@ assert(vim.deep_equal(complete("<Down><Down><Tab>"), { "alpine" }), "Tab must ac
 assert(vim.deep_equal(complete("<Tab><CR>"), { "alpha", "" }), "Tab must accept the first item if none is selected")
 assert(vim.deep_equal(complete("<Down><CR>"), { "al", "" }), "Enter must cancel completion and start a new line")
 
-local tab = vim.fn.maparg("<Tab>", "i", false, true).callback
+vim.api.nvim_buf_set_lines(0, 0, -1, false, { "alpha", "al" })
+vim.api.nvim_win_set_cursor(0, { 2, 0 })
+vim.api.nvim_feedkeys(vim.keycode("A<Tab><Tab><Esc>"), "xt", false)
+assert(vim.api.nvim_get_current_line() == "alpha", "without an LSP, Tab must offer local words and then accept")
+vim.api.nvim_feedkeys(vim.keycode("0i<Tab><Esc>"), "xt", false)
+assert(vim.api.nvim_get_current_line():match("^%s+alpha$"), "Tab at the start of the line must still indent")
+
 local backtab = vim.fn.maparg("<S-Tab>", "i", false, true).callback
-assert(tab() == "<Tab>", "Tab must indent outside completion and snippets")
 local active, jump = vim.snippet.active, vim.snippet.jump
 local jumped
 vim.snippet.active = function(opts)

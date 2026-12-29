@@ -106,6 +106,7 @@ nvim-cmp、cmp source 群、LuaSnip、friendly-snippets は使用しません。
 
 | 操作                                       | キー                                             |
 | ------------------------------------------ | ------------------------------------------------ |
+| 候補を開く                                 | 入力途中で `Tab`                                 |
 | LSP 補完                                   | `Ctrl+X Ctrl+O`、または届く端末では `Ctrl+Space` |
 | バッファ語補完                             | `Ctrl+N/P`                                       |
 | パス補完                                   | `Ctrl+X Ctrl+F`                                  |
@@ -118,7 +119,9 @@ nvim-cmp、cmp source 群、LuaSnip、friendly-snippets は使用しません。
 | 参照・rename・action・implementation・type | `grr / grn / gra / gri / grt`                    |
 | 定義・hover                                | `gd` / `K`                                       |
 
-補完に対応する LSP が接続されると、英数字と `_` の入力中に候補が自動で開きます。たとえば Rust の `use tower_s` や TypeScript の変数名を途中まで入力して、`↑` / `↓` で選び、`Tab` で確定できます。候補の内容は言語やスキーマ、カーソルの位置によって変わります。
+補完に対応する LSP が接続されると、英数字と `_` の入力中に候補が自動で開きます。候補を閉じた後も、挿入モードで `Tab` を押すと再び候補を呼び出せます。たとえば Rust の `use tower` の末尾で `Tab` を押し、`↑` / `↓` で `tower_sessions` を選び、もう一度 `Tab` で確定できます。
+
+この操作は全言語で共通です。補完に対応する LSP が未接続なら、現在のバッファにある単語を候補にします。候補が閉じているときは、スニペット内では次の入力欄への移動を優先し、行頭やインデント中は通常どおり字下げします。
 
 `.` や `::` などは各サーバーが指定した文字で補完を開始します。識別子の入力では [Neovim 標準の補完](https://neovim.io/doc/user/lsp/#lsp-autocompletion)を `vim.lsp.completion.get()` で呼び出します。これにより、`tsc` が受け付けない文字を補完開始文字として送るのを防ぎます。
 
