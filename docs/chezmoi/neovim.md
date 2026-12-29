@@ -41,7 +41,9 @@ Nix は継承先のクエリ（ecma、jsx、html_tags など）も閉包に含�
 
 ## LSP
 
-`plugins/lspconfig.nix` が nvim-lspconfig の `lsp/*.lua` を有効にします。各 `lsp/<server>.nix` が `lsp.servers.<name>` と実行依存を管理し、起動・補完・LSP キー登録は Nixvim に任せます。`cmd` / `root_dir` の独自定義やサーバー選択は行いません。`package = null` は各サーバーのファイルが通常のユーザー PATH に導入する package を使う指定です。
+`plugins/lspconfig.nix` が nvim-lspconfig の `lsp/*.lua` を有効にします。各 `lsp/<server>.nix` が `lsp.servers.<name>` と実行依存を管理し、起動・補完・LSP キー登録は Nixvim に任せます。プロジェクトのルート判定には各サーバーの標準設定を使います。`package = null` の場合、各モジュールが実行ファイルをユーザーの PATH に導入します。
+
+HTML・CSS・JSON の言語サーバーは、プロジェクト内の `node_modules/.bin` にある同名のファイルを起動しないよう、`cmd` に Nix store 内の実行ファイルを指定します。
 
 | 対象                   | サーバー／実行ファイル | 補足                                                         |
 | ---------------------- | ---------------------- | ------------------------------------------------------------ |

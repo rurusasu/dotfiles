@@ -13,6 +13,10 @@
       lsp.servers.cssls = {
         enable = true;
         package = null;
+        config.cmd = [
+          (lib.getExe' pkgs.vscode-langservers-extracted "vscode-css-language-server")
+          "--stdio"
+        ];
       };
     };
   };

@@ -13,6 +13,10 @@
       lsp.servers.html = {
         enable = true;
         package = null;
+        config.cmd = [
+          (lib.getExe' pkgs.vscode-langservers-extracted "vscode-html-language-server")
+          "--stdio"
+        ];
       };
     };
   };

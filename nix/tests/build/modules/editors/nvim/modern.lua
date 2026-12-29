@@ -1,5 +1,13 @@
 -- Run with the generated Neovim configuration.
 
+for _, name in ipairs({ "html", "cssls", "jsonls" }) do
+    local cmd = vim.lsp.config[name].cmd
+    assert(
+        type(cmd) == "table" and vim.startswith(cmd[1], "/nix/store/") and vim.fn.executable(cmd[1]) == 1,
+        name .. " must start the Nix executable independently of the project"
+    )
+end
+
 assert(vim.fn.maparg("<C-y>", "i") == "", "native completion acceptance must remain available")
 
 vim.keymap.set("i", "<F12>", function()
