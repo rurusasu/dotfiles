@@ -14,20 +14,32 @@ import time
 CALLABLE = "unique_disabled_callable"
 
 
-def highlight(sock, fixture, command):
+def highlight(sock, fixture, command, *, process=None, daemon_log=None):
     payload = (
         "VER=3\nCOL=120\nROW=40\n"
         f"CUR={len(command)}\nPRL=0\nLNS=1\nPWD={fixture}\nACD=1\n\n{command}\n"
     )
-    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
-        connection.settimeout(5)
-        connection.connect(str(sock))
-        connection.sendall(payload.encode())
-        response = bytearray()
-        while chunk := connection.recv(4096):
-            response.extend(chunk)
-        assert b"?CMD=" not in response, "disabled callable lookup requested shell resolution"
-        return response.decode()
+    deadline = time.monotonic() + 10
+    while True:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+            connection.settimeout(5)
+            try:
+                connection.connect(str(sock))
+            except (FileNotFoundError, ConnectionRefusedError) as error:
+                if process is None:
+                    raise
+                if process.poll() is not None:
+                    raise RuntimeError(daemon_log.read_text()) from error
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("isolated daemon did not accept connections") from error
+            else:
+                connection.sendall(payload.encode())
+                response = bytearray()
+                while chunk := connection.recv(4096):
+                    response.extend(chunk)
+                assert b"?CMD=" not in response, "disabled callable lookup requested shell resolution"
+                return response.decode()
+        time.sleep(0.02)
 
 
 def probe(binary, root, fixture):
@@ -38,7 +50,8 @@ def probe(binary, root, fixture):
     env = dict(os.environ, XDG_RUNTIME_DIR=str(runtime), ZSH_PATINA_CONFIG_PATH=str(config))
     sock = runtime / "zsh-patina" / "daemon.sock"
     trace = root / "trace.log"
-    with (root / "daemon.log").open("wb") as log:
+    daemon_log = root / "daemon.log"
+    with daemon_log.open("wb") as log:
         process = subprocess.Popen(
             [
                 "strace", "-f", "-s", "512", "-o", str(trace),
@@ -49,16 +62,12 @@ def probe(binary, root, fixture):
             start_new_session=True,
         )
         try:
-            deadline = time.monotonic() + 10
-            while not sock.exists():
-                if process.poll() is not None:
-                    raise RuntimeError((root / "daemon.log").read_text())
-                if time.monotonic() > deadline:
-                    raise TimeoutError("isolated daemon did not start")
-                time.sleep(0.02)
-            responses = [highlight(sock, fixture, command) for command in (
-                CALLABLE, CALLABLE + " existing.txt",
-            )]
+            # bind() creates the path before listen() makes it connectable.
+            # Retry only connection establishment for the first request.
+            responses = [
+                highlight(sock, fixture, CALLABLE, process=process, daemon_log=daemon_log),
+                highlight(sock, fixture, CALLABLE + " existing.txt"),
+            ]
         finally:
             try:
                 if sock.exists():
