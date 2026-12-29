@@ -54,6 +54,13 @@ in
     {
       config = lib.mkIf config.enable {
         dependencies.git.enable = false;
+        # 幅指定付き画像のパスは image ノードの外にあるため、親の inline から取り出す。
+        extraFiles."queries/markdown_inline/images.scm".text = ''
+          ; extends
+          ((inline . [(image) "!"] @image) @image.src
+            (#lua-match? @image.src "^!%b[]%([^%s)]+ +=%d+x%d*%)")
+            (#gsub! @image.src "^!%b[]%((%S+) .*" "%1"))
+        '';
         plugins.snacks = {
           enable = true;
           settings = {
@@ -83,6 +90,14 @@ in
             };
             image = {
               enabled = true;
+              # Rex も Kitty Graphics の Unicode プレースホルダーに対応する。
+              config.__raw = ''
+                function()
+                    if vim.env.TERM_PROGRAM == "rex" and vim.env.SNACKS_GHOSTTY == nil then
+                        vim.env.SNACKS_GHOSTTY = "true"
+                    end
+                end
+              '';
               convert.notify = true;
               formats.__raw = ''
                 vim.tbl_filter(function(format) return format ~= "pdf" end, require("snacks").config.image.formats)

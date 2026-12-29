@@ -40,9 +40,35 @@ end
 vim.bo.filetype = "dotfiles_missing_parser"
 -- The native FileType handler must retain syntax fallback without a parser.
 local buf = vim.api.nvim_create_buf(true, false)
-vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "```python", "answer = 42", "```" })
+vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+    "```python",
+    "answer = 42",
+    "```",
+    "",
+    "![Standard](/images/plain.png)",
+    "",
+    "![Logo](/images/logo.png =480x)",
+    "*Caption*",
+})
 vim.bo[buf].filetype = "markdown"
 local parser = assert(vim.treesitter.get_parser(buf, "markdown"))
 parser:parse(true)
 assert(parser:children().python, "Markdown Python injection must load")
+local images
+Snacks.image.doc.find(buf, function(matches)
+    images = {}
+    for _, image in ipairs(matches) do
+        images[image.pos[1]] = image.src
+    end
+end)
+assert(
+    vim.wait(1000, function()
+        return images ~= nil
+    end),
+    "Markdown image lookup timed out"
+)
+assert(
+    vim.deep_equal(images, { [5] = "/images/plain.png", [7] = "/images/logo.png" }),
+    "Snacks must locate Markdown images with and without width hints: " .. vim.inspect(images)
+)
 print(("%d parsers/queries and native highlighting/injections passed"):format(#languages))
