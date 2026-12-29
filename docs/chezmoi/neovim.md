@@ -156,7 +156,11 @@ Neovim では Markdown を保存して `Space marp` または `:MarpPreview` を
 
 作業ディレクトリの OSC 7 通知は `default.nix` の `autoCmd` が `vim.api.nvim_ui_send` で送信します。Oil で表示中のディレクトリの通知は `plugins/oil.nix` が管理します。
 
-Snacks は端末の画像対応を自動判定します。PDF は公式の [`picker.preview` と `picker.config`](https://github.com/folke/snacks.nvim/blob/main/docs/picker.md#️-config) で Poppler の変換処理を指定し、通常のファイル表示とソース別の専用プレビューを維持します。`VimEnter` での内部関数の差し替えは行いません。外部プロセスは `vim.system` で終了コード・10秒上限を確認します。ただし変換待ちは同期なので、大きな PDF の UI 停止を完全には解消していません。
+Snacks は端末の画像対応を自動判定します。Rex では `TERM_PROGRAM=rex` を検出すると、Neovim 内で `SNACKS_GHOSTTY=true` を設定してインライン表示を有効にします。この環境変数を自分で設定している場合は、その値を優先します。
+
+Markdown の段落の先頭に `![ロゴ](logo.png =480x)` や `![ロゴ](logo.png =480x320)` と書くと、Snacks が画像を表示します。サイズ指定は原稿に残り、Neovim での表示サイズはウィンドウに合わせて決まります。
+
+PDF は公式の [`picker.preview` と `picker.config`](https://github.com/folke/snacks.nvim/blob/main/docs/picker.md#️-config) で Poppler の変換処理を指定し、通常のファイル表示とソース別の専用プレビューを維持します。`VimEnter` での内部関数の差し替えは行いません。外部プロセスは `vim.system` で終了コード・10秒上限を確認します。ただし変換待ちは同期なので、大きな PDF の UI 停止を完全には解消していません。
 
 Snacks の terminal と Sidekick の CLI ペインは `wrap` を有効にして横方向の view 移動を禁止し、縦スクロールだけを許可します。`termopen()` と Sidekick の scrollback が使う `nvim_open_term()` は `wrap` を false に戻すため、terminal / buffer の開始後に再適用します。
 

@@ -20,6 +20,7 @@ runs:
         # Configure daemon fetches and keep room for active builds and artifacts.
         extra_nix_config: |
           extra-experimental-features = nix-command flakes
+          connect-timeout = 30
           filetransfer-retry-delay = 5000
           filetransfer-retry-delay-rate-limited = 30000
           max-jobs = 2
