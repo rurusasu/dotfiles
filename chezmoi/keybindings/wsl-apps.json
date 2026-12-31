@@ -36,12 +36,6 @@
     "virtualKey": 84
   },
   {
-    "action": "music",
-    "command": "spotify",
-    "modifiers": 1,
-    "virtualKey": 77
-  },
-  {
     "action": "notes",
     "command": "obsidian",
     "modifiers": 1,
