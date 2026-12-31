@@ -76,6 +76,19 @@ while IFS=$'\t' read -r pr head branch; do
   fresh=$(gh pr view "$pr" --repo "$repo" --json "$fields" | eligible_prs)
   [[ "$fresh" == "$pr"$'\t'"$head"$'\t'"$branch" ]] || continue
   gh pr merge "$pr" --repo "$repo" --merge --match-head-commit "$head"
-  gh pr view "$pr" --repo "$repo" --json number,state,mergedAt
+  merged=$(gh pr view "$pr" --repo "$repo" --json number,state,mergedAt,headRefOid,mergeCommit)
+  printf '%s\n' "$merged"
+  record=$(jq -ec --arg head "$head" '
+    select(.state == "MERGED" and .headRefOid == $head and .mergedAt != null
+      and (.mergeCommit.oid | test("^[0-9a-f]{40}$")))
+    | {event:"merged", at:.mergedAt, pr:.number, head:.headRefOid, merge:.mergeCommit.oid}
+  ' <<<"$merged") || exit 1
+  directory=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+  if ! (
+    umask 077
+    printf '%s\n' "$record" >>"$directory/ci-pr-audit.jsonl"
+  ); then
+    echo "CI audit record unavailable; merge is confirmed." >&2
+  fi
   break
 done <<<"$rows"

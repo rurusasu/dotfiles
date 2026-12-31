@@ -15,8 +15,25 @@ github = importlib.import_module("ci-format-repair")
 DIRECTORY = Path(__file__).resolve().parent
 ENABLED = DIRECTORY / "dotfiles-ci-publish.enabled"
 STATE = DIRECTORY / ".ci-pr-scan.json"
+AUDIT = DIRECTORY / "ci-pr-audit.jsonl"
 REPO_ID = 1092253666
 FAILURES = {"failure", "timed_out", "action_required", "startup_failure", "stale"}
+
+
+def audit(event, row, **extra):
+    record = dict(event=event, at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                  **row, **extra)
+    try:
+        line = (json.dumps(record, separators=(",", ":")) + "\n").encode()
+        fd = os.open(AUDIT, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
+        try:
+            if os.write(fd, line) != len(line):
+                raise OSError("Incomplete audit write.")
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    except OSError as error:
+        print(f"CI audit record unavailable: {error}", file=sys.stderr)
 
 
 def pages(path, key=None, **filters):
@@ -161,9 +178,11 @@ def publish(row, source):
     pr, head = row["pr"], row["head"]
     with tempfile.TemporaryDirectory(prefix="hermes-publish-") as root:
         tree = patched_tree(root, head, sys.stdin.buffer.read())
-    commit = github.api("git/commits", dict(
-        message=f"fix(ci): repair failed checks for #{pr}", tree=tree, parents=[head]
-    ))
+    message = (f"fix(ci): repair failed checks for #{pr}\n\n"
+               f"Hermes-CI-Run: {row['run']}\n"
+               f"Hermes-CI-Attempt: {row['attempt']}\n"
+               f"Hermes-CI-Job: {row['job']}")
+    commit = github.api("git/commits", dict(message=message, tree=tree, parents=[head]))
     sha = commit["sha"]
     if (not github.SHA.fullmatch(sha) or sha == "0" * 40
             or commit["tree"]["sha"] != tree or [p["sha"] for p in commit["parents"]] != [head]):
@@ -185,6 +204,7 @@ def publish(row, source):
     ))
     if result.get("errors") or result["data"]["updateRefs"]["clientMutationId"] != sha:
         raise ValueError("Could not confirm the source branch update.")
+    audit("published", row, repair=sha)
     print(f"Updated #{pr} on {branch} from {head} to {sha}.")
 
 
@@ -212,6 +232,7 @@ def main():
     root = tempfile.mkdtemp(prefix="hermes-repair-")
     fetch(root, row["head"])
     git(root, "checkout", "--quiet", "--detach", row["head"])
+    audit("prepared", row)
     print(root)
 
 

@@ -159,6 +159,18 @@ write. The helper never creates another branch or PR and never writes to
 `main`. Review the new CI results on the same PR before merging. If the fix
 cannot be established or published, the routine reports the blocker locally.
 
+The regular profile appends compact, non-secret records to
+`~/.hermes/scripts/ci-pr-audit.jsonl` when a repair checkout is prepared, a
+repair is confirmed published, or a protected merge is confirmed. Each repair
+record identifies the PR, source SHA, workflow run, attempt and job; a published
+record also identifies the repair SHA. A merge record includes the PR, reviewed
+head and merge commit. The repair commit includes `Hermes-CI-Run`,
+`Hermes-CI-Attempt` and `Hermes-CI-Job` trailers so GitHub CI can be correlated
+even if local cron output expires. Audit output is not a merge authorization.
+Measure repair success from subsequent CI on the exact repair SHA; record human
+review and upkeep time separately rather than treating elapsed CI time as time
+saved.
+
 ### Auto-merge PRs by rurusasu
 
 Install `ci-pr-merge.sh` next to `ci-pr-candidates.sh` with mode 0700. Create
