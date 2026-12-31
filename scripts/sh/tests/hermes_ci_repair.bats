@@ -31,6 +31,7 @@ updates = Path.home() / "updates"
 if updates.exists() and "repos/rurusasu/dotfiles/git/commits" in sys.argv:
     commit = json.load(sys.stdin)
     assert commit["parents"] == ["1" * 40] and commit["tree"] == "a" * 40
+    assert commit["message"].endswith("Hermes-CI-Run: 101\nHermes-CI-Attempt: 2\nHermes-CI-Job: 201")
     print(json.dumps(dict(sha="b" * 40, parents=[dict(sha="1" * 40)], tree=dict(sha="a" * 40))))
     sys.exit()
 if updates.exists() and "graphql" in sys.argv:
@@ -104,18 +105,31 @@ PATCH
   [ "$status" -eq 1 ]
   [[ "$output" == *"no longer current"* ]]
   [ ! -e "$HOME/unexpected-request" ]
+  [ ! -e "$scripts/ci-pr-audit.jsonl" ]
 }
 
 @test "Hermes advances only the failed PR branch from the checked head" {
   touch "$scripts/dotfiles-ci-publish.enabled" "$HOME/updates"
   PYTHONPATH="$scripts" python3 -B - publish 1 1111111111111111111111111111111111111111 101 2 201 <<'PY'
 import importlib
+from pathlib import Path
+import sys
+from unittest.mock import patch
 publisher = importlib.import_module("ci-pr-publish")
+with patch.object(publisher, "fetch"), patch.object(publisher, "git"), \
+        patch.object(publisher.tempfile, "mkdtemp", return_value=str(Path.home() / "prepared")):
+    sys.argv[1] = "prepare"
+    publisher.main()
+sys.argv[1] = "publish"
 publisher.patched_tree = lambda *args: "a" * 40
 publisher.main()
 PY
   jq -es 'length == 1 and .[0].repositoryId == "dotfiles" and .[0].refUpdates == [{
     name: "refs/heads/codex/hermes-fix", beforeOid: ("1" * 40), afterOid: ("b" * 40), force: false
   }]' "$HOME/updates"
+  jq -es 'length == 2 and (map(.event) == ["prepared", "published"])
+    and all(.[]; .pr == 1 and .run == 101 and .attempt == 2 and .job == 201
+      and .head == ("1" * 40) and (.at | length > 0))
+    and .[1].repair == ("b" * 40)' "$scripts/ci-pr-audit.jsonl"
   [ ! -e "$HOME/unexpected-request" ]
 }
