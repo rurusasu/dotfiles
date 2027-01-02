@@ -62,6 +62,8 @@ in
               ;
           };
         }).values;
+      # The flake's 2.35.1 package nests clang-tools in nativeBuildInputs on Darwin.
+      nix-unit.package = pkgs.nix-unit;
       nix-unit.inputs = builtins.removeAttrs inputs [ "self" ] // {
         # Hermes activation also evaluates its locked package input closure.
         "hermes-agent/nixpkgs" = inputs.hermes-agent.inputs.nixpkgs;
