@@ -1,4 +1,4 @@
-"""Sync the single active 'latest' Secure Note. No policy data in Actions logs."""
+"""Sync timestamped policy notes; tag verified snapshots only. No policy data in Actions logs."""
 
 from __future__ import annotations
 
@@ -8,13 +8,17 @@ import os
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-LATEST = "latest"
-STATE = "latest-applied"
+APPLIED = "applied"
+TITLE = "%Y-%m-%d %H:%M:%S JST"
+OLD_POLICY = "latest"
+OLD_RECEIPT = "latest-applied"
+JST = timezone(timedelta(hours=9))
 API = "https://api.tailscale.com/api/v2"
 
 
@@ -68,63 +72,138 @@ def op(*args, body=None):
     result = subprocess.run(
         cmd, input=body, capture_output=True, check=True, timeout=60
     )
-    return json.loads(result.stdout)
+    if args[0] != "delete":
+        return json.loads(result.stdout)
 
 
-def select_notes():
-    notes = op("list", "--categories", "Secure Note")
-    result = {}
-    for item in notes:
-        name = item["title"]
-        if name not in (LATEST, STATE):
-            continue
-        require(name not in result, "Duplicate policy control note.")
-        require(
-            not any(t.startswith("policy-sha256/") for t in item.get("tags") or []),
-            "A backup cannot be a control note.",
-        )
-        result[name] = item["id"]
-    return result
+def list_notes():
+    return op("list", "--categories", "Secure Note")
 
 
-def read_note(item_id, name):
+def get_note(item_id):
     item = op("get", item_id)
     require(
         item["id"] == item_id
-        and item["title"] == name
         and item["category"] == "SECURE_NOTE"
         and item["vault"]["id"] == os.environ["OP_POLICY_VAULT_ID"]
         and not item.get("trashed")
         and not item.get("archived"),
-        "The selected note changed or is unavailable.",
+        "The selected note is unavailable.",
     )
-    (text,) = [f["value"] for f in item["fields"] if f["id"] == "notesPlain"]
-    return json.loads(text, object_pairs_hook=unique_keys), int(item["version"])
+    return item
 
 
-def write_note(name, data, item_id=None):
-    # Never update the desired policy in place: the user owns it.
-    require(not item_id or name == STATE, "Cannot edit the source.")
+def body(item):
+    (value,) = [f["value"] for f in item["fields"] if f["id"] == "notesPlain"]
+    return value
+
+
+def policy_bytes(item):
+    return canonical(json.loads(body(item), object_pairs_hook=unique_keys))
+
+
+def select(items):
+    """Return the last successful policy and the newest dated policy, by title."""
+    dated = {}
+    current = None
+    now = datetime.now(JST).strftime(TITLE)
+    for item in items:
+        tags = item.get("tags") or []
+        title = item["title"]
+        if any(t.startswith("policy-sha256/") for t in tags):
+            require(APPLIED not in tags, "A backup cannot be marked applied.")
+            continue
+        require(
+            title not in (OLD_POLICY, OLD_RECEIPT)
+            and not {OLD_POLICY, OLD_RECEIPT}.intersection(tags),
+            "Finish the fixed-title migration before syncing.",
+        )
+        try:
+            stamp = datetime.strptime(title, TITLE)
+        except ValueError:
+            require(APPLIED not in tags, "Invalid applied policy title.")
+            continue
+        require(
+            stamp.strftime(TITLE) == title and title <= now and title not in dated,
+            "Invalid, future or duplicate policy timestamp.",
+        )
+        require(tags in ([], [APPLIED]), "Unexpected policy tags.")
+        dated[title] = item["id"]
+        if tags and (current is None or title > current):
+            current = title
+    if not dated:
+        return None, None
+    require(current is not None, "Missing applied baseline.")
+    newest = max(dated)
+    return (current, dated[current]), (newest, dated[newest])
+
+
+def read_selected(ref, applied):
+    title, ident = ref
+    note = get_note(ident)
+    require(
+        note["title"] == title
+        and (note.get("tags") or []) == ([APPLIED] if applied else []),
+        "Policy selection changed.",
+    )
+    return note
+
+
+def unchanged(note):
+    other = get_note(note["id"])
+    require(
+        other["version"] == note["version"]
+        and other["title"] == note["title"]
+        and other.get("tags") == note.get("tags")
+        and body(other) == body(note),
+        "Note changed during synchronization.",
+    )
+
+
+def mark_applied(note, title):
+    unchanged(note)
+    ident = note["id"]
+    args = ("--title", title) if title != note["title"] else ()
+    op("edit", ident, *args, "--tags", APPLIED)
+    saved = read_selected((title, ident), True)
+    require(body(saved) == body(note), "Policy changed while adding the tag.")
+
+
+def import_live():
+    live, _ = tailscale()()
+    data = canonical(live)
+    backup(data)
+    require(select(list_notes()) == (None, None), "Vault changed during import.")
+    title = datetime.now(JST).strftime(TITLE)
     template = {
         "category": "SECURE_NOTE",
-        "title": name,
+        "title": title,
+        "tags": [APPLIED],
         "fields": [
             {
                 "id": "notesPlain",
                 "type": "STRING",
                 "purpose": "NOTES",
-                "value": json.dumps(data, indent=2, ensure_ascii=False),
+                "value": json.dumps(live, indent=2, ensure_ascii=False),
             }
         ],
     }
-    args = ("edit", item_id) if item_id else ("create", "-")
-    saved = op(*args, body=json.dumps(template).encode())
-    require(
-        (not item_id or saved["id"] == item_id)
-        and read_note(saved["id"], name)[0] == data,
-        "Vault readback failed.",
+    saved = op(
+        "create",
+        "-",
+        "--title",
+        title,
+        "--tags",
+        APPLIED,
+        body=json.dumps(template).encode(),
     )
-    return saved["id"]
+    ref = (title, saved["id"])
+    require(
+        select(list_notes()) == (ref, ref)
+        and policy_bytes(read_selected(ref, True)) == data,
+        "Import readback failed.",
+    )
+    print("Imported the running policy.")
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -188,76 +267,134 @@ def backup(data):
         )
 
 
-def sync(initialize=False):
-    notes = select_notes()
-    if not notes and not initialize:
-        print("No latest policy configured.")
-        return
-    if not notes:
-        # Explicit first use: import from Tailscale, never from a dated backup.
-        live, _ = tailscale()()
-        canonical(live)
-        require(not select_notes(), "A control note appeared during initialization.")
-        notes[LATEST] = write_note(LATEST, live)
-    require(LATEST in notes, "Missing latest policy; not restoring a backup.")
-    source = notes[LATEST]
-    policy, version = read_note(source, LATEST)
-    desired = canonical(policy)
-    previous = read_note(notes[STATE], STATE)[0] if STATE in notes else None
-    if previous is not None:
-        require(
-            previous["source"] == source and version >= previous["version"],
-            "Source item changed or its version went backwards.",
-        )
-        if previous["version"] == version and not initialize:
-            require(
-                previous["sha256"] == digest(desired), "Version and digest disagree."
-            )
-            print("No new version.")
-            return
+def migrate_tags():
+    """Remove only the superseded receipt after verifying the applied policy."""
+    pair = {}
+    others = []
+    for item in list_notes():
+        title = item["title"]
+        if title not in (OLD_POLICY, OLD_RECEIPT):
+            others.append(item)
+            continue
+        require(title not in pair and not item.get("tags"), "Ambiguous old note.")
+        note = get_note(item["id"])
+        require(note["title"] == title and not note.get("tags"), "Old note changed.")
+        pair[title] = note
+    require(
+        set(pair) == {OLD_POLICY, OLD_RECEIPT} and select(others) == (None, None),
+        "Expected only the synchronized pair and backups.",
+    )
+    source = pair[OLD_POLICY]
+    receipt = pair[OLD_RECEIPT]
+    state = json.loads(body(receipt), object_pairs_hook=unique_keys)
+    data = policy_bytes(source)
     acl = tailscale()
     live, etag = acl()
     require(
-        etag and etag.startswith('"') and etag.endswith('"'),
-        "Missing strong policy ETag.",
+        set(state) == {"source", "version", "sha256", "etag"}
+        and source["id"] != receipt["id"]
+        and not receipt.get("files")
+        and not receipt.get("urls")
+        and all(
+            f["id"] == "notesPlain" or not f.get("value") for f in receipt["fields"]
+        )
+        and state["source"] == source["id"]
+        and state["version"] == source["version"]
+        and state["sha256"] == digest(data)
+        and canonical(live) == data
+        and etag
+        and state["etag"] == etag,
+        "Reconcile pending changes before migration.",
     )
-    if canonical(live) != desired:
+    stamp = source["updated_at"]
+    updated = datetime.fromisoformat(
+        stamp[:-1] + "+00:00" if stamp.endswith("Z") else stamp
+    )
+    require(
+        updated.tzinfo is not None and updated <= datetime.now(JST),
+        "Invalid source timestamp.",
+    )
+    title = updated.astimezone(JST).strftime(TITLE)
+    ref = (title, source["id"])
+    unchanged(receipt)
+    mark_applied(source, title)
+    active = list_notes()
+    verified, current_etag = acl()
+    require(
+        select([n for n in active if n["id"] != receipt["id"]]) == (ref, ref)
+        and body(read_selected(ref, True)) == body(source)
+        and canonical(verified) == data
+        and current_etag == etag,
+        "Check the migrated policy before removing the receipt.",
+    )
+    unchanged(receipt)
+    op("delete", receipt["id"])
+    remaining = op("list", "--categories", "Secure Note", "--include-archive")
+    require(
+        all(x["id"] != receipt["id"] for x in remaining)
+        and select(list_notes()) == (ref, ref)
+        and body(read_selected(ref, True)) == body(source),
+        "Check the migrated policy and old receipt.",
+    )
+    print("Verified applied tag, unchanged policy and removal of the old receipt.")
+
+
+def sync(initialize=False):
+    baseline, newest = select(list_notes())
+    if initialize:
+        require(not baseline, "Import requires an empty policy history.")
+        return import_live()
+    require(baseline, "Missing applied baseline; no automatic import.")
+    previous = read_selected(baseline, True)
+    before = policy_bytes(previous)
+    acl = tailscale()
+    live, etag = acl()
+    running = canonical(live)
+    if newest == baseline:
+        require(running == before, "Applied policy differs from live. Reconcile first.")
+        print("No new policy.")
+        return
+
+    candidate = read_selected(newest, False)
+    desired = policy_bytes(candidate)
+
+    def recheck():
+        require(select(list_notes()) == (baseline, newest), "Policy selection changed.")
+        unchanged(previous)
+        unchanged(candidate)
+
+    if running != desired:
+        require(running == before, "Live policy changed; reconcile before applying.")
         require(
-            not initialize
-            and previous
-            and previous["etag"] == etag
-            and previous["sha256"] == digest(canonical(live)),
-            "Live policy changed or baseline missing; reconcile before applying.",
+            etag and etag.startswith('"') and etag.endswith('"'),
+            "Missing strong policy ETag.",
         )
         result, _ = acl("/validate", desired)
         require(
             isinstance(result, dict) and not any(result.values()),
             "Policy validation failed.",
         )
-        require(
-            select_notes() == notes and read_note(source, LATEST) == (policy, version),
-            "Source changed during validation.",
-        )
+        recheck()
         acl(body=desired, **{"If-Match": etag})
-        live, etag = acl()
-        require(
-            etag and canonical(live) == desired, "Live readback differs from latest."
-        )
+
+    live, _ = acl()
+    require(canonical(live) == desired, "Live readback differs from candidate.")
+    recheck()
     backup(desired)
-    state = {
-        "source": source,
-        "version": version,
-        "sha256": digest(desired),
-        "etag": etag,
-    }
-    if state != previous:
-        write_note(STATE, state, notes.get(STATE))
-    print("Verified the latest policy and its backup.")
+    recheck()
+    mark_applied(candidate, newest[0])
+    require(select(list_notes()) == (newest, newest), "Check the applied tag.")
+    print("Verified policy, backup and applied tag.")
 
 
 if __name__ == "__main__":
     try:
-        sync(os.environ.get("INITIALIZE_LATEST") == "true")
+        initialize = os.environ.get("IMPORT_RUNNING_POLICY") == "true"
+        if os.environ.get("MIGRATE_POLICY_TAGS") == "true":
+            require(not initialize, "Select only one operation.")
+            migrate_tags()
+        else:
+            sync(initialize)
     except Stop as error:
         sys.exit(str(error))
     except HTTPError as error:

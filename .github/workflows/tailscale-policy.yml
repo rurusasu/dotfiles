@@ -4,8 +4,12 @@ on:
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
     inputs:
-      initialize-latest:
+      import-running-policy:
         description: Import the running policy on first use (never changes the tailnet)
+        type: boolean
+        default: false
+      migrate-policy-tags:
+        description: Mark the synchronized policy applied and delete only the verified obsolete receipt (no tailnet changes)
         type: boolean
         default: false
       policy-item-id:
@@ -24,8 +28,8 @@ env:
   POLICY_ITEM_ID: ${{ inputs.policy-item-id }}
   POLICY_SHA256: ${{ inputs.policy-sha256 }}
 jobs:
-  sync-latest:
-    name: Reconcile latest from 1Password
+  sync-policy:
+    name: Reconcile dated policies from 1Password
     if: github.ref == 'refs/heads/main' && !inputs.policy-item-id && !inputs.policy-sha256
     environment: tailscale-policy
     runs-on: ubuntu-26.04
@@ -42,9 +46,10 @@ jobs:
         uses: 1Password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50
         with:
           version: "2.42.0"
-      - name: Verify and reconcile the designated note
+      - name: Verify and reconcile the newest dated policy
         env:
-          INITIALIZE_LATEST: ${{ inputs.initialize-latest }}
+          IMPORT_RUNNING_POLICY: ${{ inputs.import-running-policy }}
+          MIGRATE_POLICY_TAGS: ${{ inputs.migrate-policy-tags }}
           OP_POLICY_VAULT_ID: ${{ vars.OP_POLICY_VAULT_ID }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           TS_TAILNET: ${{ vars.TS_TAILNET }}
@@ -67,7 +72,7 @@ jobs:
           persist-credentials: false
       - name: Check explicit manual inputs
         env:
-          INIT: ${{ inputs.initialize-latest }}
+          INIT: ${{ inputs.import-running-policy || inputs.migrate-policy-tags }}
         run: |
           [[ "$INIT" != true && "$POLICY_ITEM_ID" =~ ^[a-z0-9]{26}$ && "$POLICY_SHA256" =~ ^[a-f0-9]{64}$ ]]
       - name: Install Go
