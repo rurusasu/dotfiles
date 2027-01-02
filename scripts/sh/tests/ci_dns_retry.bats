@@ -46,7 +46,23 @@ EOF
   [ "$(tr '\n' ' ' <"$RETRY_SLEEPS")" = '10 20 ' ]
 }
 
-@test "CI DNS retry fails immediately for errors unrelated to DNS" {
+@test "CI fetch retry backs off for HTTP 429 after mirror exhaustion" {
+  export RETRY_FAILURES=2
+  export RETRY_ERROR=$'source.dmg> curl: (22) The requested URL returned error: 429\nsource.dmg> error: cannot download source.dmg from any mirror'
+  run bash "$REPO_ROOT/scripts/sh/retry-ci-dns.sh" target
+  [ "$status" -eq 0 ]
+  [ "$(tr '\n' ' ' <"$RETRY_SLEEPS")" = '30 60 ' ]
+}
+
+@test "CI fetch retry does not retry a missing source" {
+  export RETRY_FAILURES=9
+  export RETRY_ERROR=$'curl: (22) The requested URL returned error: 404\nerror: cannot download source.dmg from any mirror'
+  run bash "$REPO_ROOT/scripts/sh/retry-ci-dns.sh" target
+  [ "$status" -eq 23 ]
+  [ ! -e "$RETRY_SLEEPS" ]
+}
+
+@test "CI fetch retry fails immediately for configuration errors" {
   export RETRY_FAILURES=9 RETRY_ERROR='error: invalid configuration' RETRY_EXIT=42
   run bash "$REPO_ROOT/scripts/sh/retry-ci-dns.sh" target
   [ "$status" -eq 42 ]
