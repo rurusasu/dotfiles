@@ -20,4 +20,7 @@ tasks:
   update:
     desc: Update flake inputs for review and CI without applying them
     cmds:
-      - '{{.WSL}}bash -lc "cd {{.DOTFILES_PATH}} && bash scripts/sh/update-flake-inputs.sh ."'
+      - cmd: bash scripts/sh/update-flake-inputs.sh .
+        platforms: [darwin, linux]
+      - cmd: '{{.WSL}}bash -lc "cd {{.DOTFILES_PATH}} && bash scripts/sh/update-flake-inputs.sh ."'
+        platforms: [windows]

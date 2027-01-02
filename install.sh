@@ -8,7 +8,13 @@ os="$(uname -s)"
 arch="$(uname -m)"
 
 case "$os:$arch" in
-Darwin:arm64) installer=install-macos.sh ;;
+Darwin:arm64)
+  if ((EUID == 0)); then
+    printf 'Run the macOS installer as your login user, without sudo.\n' >&2
+    exit 1
+  fi
+  installer=install-macos.sh
+  ;;
 Linux:x86_64 | Linux:aarch64 | Linux:arm64)
   if [[ -e /etc/NIXOS ]]; then
     installer=install-nixos.sh
@@ -59,6 +65,14 @@ if ! load_nix; then
 fi
 
 if [[ -z ${DOTFILES_FLAKE_REF:-} ]]; then
+  if [[ $DOTFILES_ALLOW_BUILDS == true ]]; then
+    if command -v task >/dev/null; then
+      task --dir "$ROOT" update
+    else
+      # The development shell may not be available during bootstrap.
+      bash "$ROOT/scripts/sh/update-flake-inputs.sh" "$ROOT"
+    fi
+  fi
   # shellcheck source=scripts/sh/lib/flake-lock.sh
   . "$ROOT/scripts/sh/lib/flake-lock.sh"
   eval_flake_lock "$ROOT" check --offline
