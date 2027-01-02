@@ -8,6 +8,10 @@ on:
         description: Import the running policy on first use (never changes the tailnet)
         type: boolean
         default: false
+      migrate-policy-tags:
+        description: Tag the existing synchronized notes without changing the tailnet
+        type: boolean
+        default: false
       policy-item-id:
         description: ID of the policy item in the dedicated 1Password vault
         type: string
@@ -45,6 +49,7 @@ jobs:
       - name: Verify and reconcile the designated note
         env:
           INITIALIZE_LATEST: ${{ inputs.initialize-latest }}
+          MIGRATE_POLICY_TAGS: ${{ inputs.migrate-policy-tags }}
           OP_POLICY_VAULT_ID: ${{ vars.OP_POLICY_VAULT_ID }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           TS_TAILNET: ${{ vars.TS_TAILNET }}
@@ -67,7 +72,7 @@ jobs:
           persist-credentials: false
       - name: Check explicit manual inputs
         env:
-          INIT: ${{ inputs.initialize-latest }}
+          INIT: ${{ inputs.initialize-latest || inputs.migrate-policy-tags }}
         run: |
           [[ "$INIT" != true && "$POLICY_ITEM_ID" =~ ^[a-z0-9]{26}$ && "$POLICY_SHA256" =~ ^[a-f0-9]{64}$ ]]
       - name: Install Go

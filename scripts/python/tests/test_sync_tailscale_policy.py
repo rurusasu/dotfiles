@@ -1,5 +1,7 @@
 """No live services, account data or credentials in these checks."""
 
+import json
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -75,7 +77,7 @@ class SyncTests(unittest.TestCase):
             sync.select_notes.return_value = notes
             with self.assertRaises(sync.Stop):
                 sync.sync()
-        self.assertEqual(self.acl.call_count, 2)
+        self.acl.assert_called_once_with()
         self.write.assert_not_called()
 
     def test_concurrent_edit_or_rejected_test_does_not_apply(self):
@@ -88,7 +90,7 @@ class SyncTests(unittest.TestCase):
         self.backup.assert_not_called()
 
     def test_initial_import_does_not_change_the_tailnet(self):
-        sync.select_notes.side_effect = [{}, {}]
+        sync.select_notes.side_effect = [{}, {}, {"latest": "src"}]
         self.acl.return_value = self.after, '"current"'
         sync.sync(initialize=True)
         self.assertEqual(self.write.call_args_list[0].args, ("latest", self.after))
@@ -102,16 +104,55 @@ class SyncTests(unittest.TestCase):
         self.acl.assert_called_once_with()
         self.backup.assert_called_once()
 
-    def test_ambiguous_or_archival_sources_rejected(self):
-        latest = {"title": "latest", "id": "one"}
-        with patch("sync_tailscale_policy.op") as op:
+
+class VaultTests(unittest.TestCase):
+    def test_selection_ignores_titles_and_fails_on_unsafe_tags(self):
+        source = {"title": "2026-01-01 09:00:00 JST", "tags": ["latest"], "id": "one"}
+        state = dict(source, id="two", tags=["latest-applied"])
+        decoy = {"title": "latest", "id": "old"}
+        with patch.object(sync, "op") as op, patch.object(sync, "tailscale") as auth:
+            op.return_value = [decoy, state, source]
+            self.assertEqual(
+                sync.select_notes(), {"latest": "one", "latest-applied": "two"}
+            )
             for entries in (
-                [latest, latest],
-                [dict(latest, tags=["policy-sha256/old"])],
+                [decoy],
+                [source, dict(source, id="other")],
+                [dict(source, tags=["latest", "policy-sha256/old"])],
+                [dict(source, tags=["latest", "latest-applied"])],
             ):
                 op.return_value = entries
                 with self.assertRaises(sync.Stop):
-                    original_select()
+                    sync.sync()
+            auth.assert_not_called()
 
+    def test_round_trip_preserves_roles_and_rejects_retagged_receipt(self):
+        items = {}
 
-original_select = sync.select_notes
+        def vault(action, ident, *flags, body=None):
+            if action == "get":
+                return json.loads(json.dumps(items[ident]))
+            item = json.loads(body)
+            if action == "create":
+                ident = item["tags"][0]
+                item.update(id=ident, vault={"id": "test"}, version=1)
+            items[ident] = item
+            return item
+
+        with (
+            patch.dict(os.environ, OP_POLICY_VAULT_ID="test"),
+            patch.object(sync, "op", vault),
+        ):
+            for name in ("latest", "latest-applied"):
+                ident = sync.write_note(name, {"n": 1})
+                self.assertRegex(
+                    items[ident]["title"], r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} JST$"
+                )
+                self.assertEqual(items[ident]["tags"], [name])
+            items[ident]["tags"].append("keep")
+            sync.write_note("latest-applied", {"n": 2}, ident)
+            self.assertIn("keep", items[ident]["tags"])
+            items[ident]["tags"] = ["latest"]
+            with self.assertRaises(sync.Stop):
+                sync.write_note("latest-applied", {"n": 3}, ident)
+            self.assertEqual(sync.read_note(ident, "latest")[0], {"n": 2})

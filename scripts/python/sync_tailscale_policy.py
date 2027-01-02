@@ -1,4 +1,4 @@
-"""Sync the single active 'latest' Secure Note. No policy data in Actions logs."""
+"""Sync one active Secure Note tagged 'latest'. No policy data in Actions logs."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
@@ -15,6 +16,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 LATEST = "latest"
 STATE = "latest-applied"
+JST = timezone(timedelta(hours=9))
 API = "https://api.tailscale.com/api/v2"
 
 
@@ -71,56 +73,75 @@ def op(*args, body=None):
     return json.loads(result.stdout)
 
 
+def role(item):
+    tags = item.get("tags") or []
+    matches = {LATEST, STATE}.intersection(tags)
+    if not matches:
+        return None
+    require(len(matches) == 1, "Conflicting policy tags.")
+    require(
+        not any(tag.startswith("policy-sha256/") for tag in tags),
+        "A backup cannot be a control note.",
+    )
+    return matches.pop()
+
+
 def select_notes():
-    notes = op("list", "--categories", "Secure Note")
     result = {}
-    for item in notes:
-        name = item["title"]
-        if name not in (LATEST, STATE):
+    for item in op("list", "--categories", "Secure Note"):
+        name = role(item)
+        if not name:
             continue
-        require(name not in result, "Duplicate policy control note.")
-        require(
-            not any(t.startswith("policy-sha256/") for t in item.get("tags") or []),
-            "A backup cannot be a control note.",
-        )
+        require(name not in result, "Duplicate policy tag.")
         result[name] = item["id"]
     return result
 
 
-def read_note(item_id, name):
+def get_item(item_id, name):
     item = op("get", item_id)
     require(
         item["id"] == item_id
-        and item["title"] == name
+        and role(item) == name
         and item["category"] == "SECURE_NOTE"
         and item["vault"]["id"] == os.environ["OP_POLICY_VAULT_ID"]
         and not item.get("trashed")
         and not item.get("archived"),
         "The selected note changed or is unavailable.",
     )
-    (text,) = [f["value"] for f in item["fields"] if f["id"] == "notesPlain"]
+    return item
+
+
+def notes_field(item):
+    (field,) = [f for f in item["fields"] if f["id"] == "notesPlain"]
+    return field
+
+
+def read_note(item_id, name):
+    item = get_item(item_id, name)
+    text = notes_field(item)["value"]
     return json.loads(text, object_pairs_hook=unique_keys), int(item["version"])
 
 
 def write_note(name, data, item_id=None):
     # Never update the desired policy in place: the user owns it.
     require(not item_id or name == STATE, "Cannot edit the source.")
-    template = {
-        "category": "SECURE_NOTE",
-        "title": name,
-        "fields": [
-            {
-                "id": "notesPlain",
-                "type": "STRING",
-                "purpose": "NOTES",
-                "value": json.dumps(data, indent=2, ensure_ascii=False),
-            }
-        ],
-    }
-    args = ("edit", item_id) if item_id else ("create", "-")
-    saved = op(*args, body=json.dumps(template).encode())
+    title = datetime.now(JST).strftime("%Y-%m-%d %H:%M:%S JST")
+    if item_id:
+        template = get_item(item_id, STATE)
+        args = ("edit", item_id)
+    else:
+        template = {
+            "category": "SECURE_NOTE",
+            "tags": [name],
+            "fields": [{"id": "notesPlain", "type": "STRING", "purpose": "NOTES"}],
+        }
+        args = ("create", "-", "--tags", name)
+    template["title"] = title
+    notes_field(template)["value"] = json.dumps(data, indent=2, ensure_ascii=False)
+    saved = op(*args, "--title", title, body=json.dumps(template).encode())
     require(
         (not item_id or saved["id"] == item_id)
+        and saved["title"] == title
         and read_note(saved["id"], name)[0] == data,
         "Vault readback failed.",
     )
@@ -188,11 +209,72 @@ def backup(data):
         )
 
 
+def migrate_tags():
+    """Manual metadata change only. Never import, create or apply a policy here."""
+    items = {}
+    for item in op("list", "--categories", "Secure Note"):
+        require(not role(item), "Control tags already present. Check migration state.")
+        name = item["title"]
+        if name in (LATEST, STATE):
+            require(name not in items and not item.get("tags"), "Ambiguous old note.")
+            items[name] = get_item(item["id"], None)
+            require(
+                items[name]["title"] == name and not items[name].get("tags"),
+                "Old note changed before migration.",
+            )
+    require(set(items) == {LATEST, STATE}, "Expected the synchronized pair.")
+    source = items[LATEST]
+    state = json.loads(
+        notes_field(items[STATE])["value"], object_pairs_hook=unique_keys
+    )
+    policy = json.loads(notes_field(source)["value"], object_pairs_hook=unique_keys)
+    live, etag = tailscale()()
+    require(
+        state["source"] == source["id"]
+        and state["version"] == source["version"]
+        and state["sha256"] == digest(canonical(policy))
+        and canonical(policy) == canonical(live)
+        and etag
+        and state["etag"] == etag,
+        "Reconcile pending changes before migrating the notes.",
+    )
+    for name in (STATE, LATEST):
+        item = items[name]
+        ident = item["id"]
+        current = get_item(ident, None)
+        require(
+            current["version"] == item["version"]
+            and current["title"] == name
+            and not current.get("tags")
+            and notes_field(current) == notes_field(item),
+            "Note changed during migration.",
+        )
+        stamp = item["updated_at"]
+        updated = datetime.fromisoformat(
+            stamp[:-1] + "+00:00" if stamp.endswith("Z") else stamp
+        )
+        require(updated.tzinfo is not None, "Missing timestamp offset.")
+        title = updated.astimezone(JST).strftime("%Y-%m-%d %H:%M:%S JST")
+        op("edit", ident, "--title", title, "--tags", name)
+        saved = get_item(ident, name)
+        require(
+            saved["title"] == title
+            and notes_field(saved)["value"] == notes_field(item)["value"],
+            "Metadata migration readback failed.",
+        )
+    require(
+        select_notes() == {k: v["id"] for k, v in items.items()}, "Check migrated tags."
+    )
+    print("Verified both tags and unchanged note bodies.")
+
+
 def sync(initialize=False):
     notes = select_notes()
-    if not notes and not initialize:
-        print("No latest policy configured.")
-        return
+    if not initialize:
+        require(
+            set(notes) == {LATEST, STATE},
+            "Missing policy tag. No changes made.",
+        )
     if not notes:
         # Explicit first use: import from Tailscale, never from a dated backup.
         live, _ = tailscale()()
@@ -243,6 +325,10 @@ def sync(initialize=False):
         require(
             etag and canonical(live) == desired, "Live readback differs from latest."
         )
+    require(
+        select_notes() == notes and read_note(source, LATEST) == (policy, version),
+        "Source changed before recording synchronization.",
+    )
     backup(desired)
     state = {
         "source": source,
@@ -257,7 +343,12 @@ def sync(initialize=False):
 
 if __name__ == "__main__":
     try:
-        sync(os.environ.get("INITIALIZE_LATEST") == "true")
+        initialize = os.environ.get("INITIALIZE_LATEST") == "true"
+        if os.environ.get("MIGRATE_POLICY_TAGS") == "true":
+            require(not initialize, "Select only one operation.")
+            migrate_tags()
+        else:
+            sync(initialize)
     except Stop as error:
         sys.exit(str(error))
     except HTTPError as error:
