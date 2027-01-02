@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -135,7 +136,11 @@ def request(url, body=None, **headers):
     req = Request(url, data=body, headers=headers)
     with build_opener(NoRedirect).open(req, timeout=30) as r:
         require(r.status == 200, "Unexpected service status.")
-        return json.load(r, object_pairs_hook=unique_keys), r.headers.get("ETag")
+        data = r.read()
+        # Tailscale can return 200 with no body on ACL validation or update.
+        if not data and body is not None and url.endswith(("/acl/validate", "/acl")):
+            return {}, None
+        return json.loads(data, object_pairs_hook=unique_keys), r.headers.get("ETag")
 
 
 def tailscale():
@@ -255,5 +260,12 @@ if __name__ == "__main__":
         sync(os.environ.get("INITIALIZE_LATEST") == "true")
     except Stop as error:
         sys.exit(str(error))
+    except HTTPError as error:
+        sys.exit(f"Service returned HTTP {error.code}. Response suppressed.")
+    except subprocess.CalledProcessError as error:
+        operation = {"op": "Vault operation", "jq": "JSON conversion"}.get(
+            error.cmd[0], "Policy backup"
+        )
+        sys.exit(f"{operation} failed. Output suppressed.")
     except Exception:  # noqa: BLE001 - never print credentials or server responses
         sys.exit("Could not verify policy synchronization. Service output suppressed.")

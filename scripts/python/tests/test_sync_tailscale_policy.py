@@ -3,7 +3,7 @@
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import sync_tailscale_policy as sync
@@ -36,6 +36,17 @@ class SyncTests(unittest.TestCase):
         )
         mocks.start()
         self.addCleanup(mocks.stop)
+
+    def test_empty_success_is_valid_only_for_acl_posts(self):
+        url = f"{sync.API}/tailnet/-/acl"
+        response = MagicMock(status=200)
+        response.read.return_value = b""
+        with patch.object(sync, "build_opener") as opener:
+            opener.return_value.open.return_value.__enter__.return_value = response
+            self.assertEqual(sync.request(url + "/validate", b"{}")[0], {})
+            sync.request(url, b"{}")
+            with self.assertRaises(ValueError):
+                sync.request(url)
 
     def test_validate_conditional_write_readback_then_skip(self):
         self.acl.side_effect = [
