@@ -26,6 +26,7 @@
           pkgs.lazygit
           pkgs.curl
           pkgs.tombi
+          pkgs.sqlite.bin
         ];
       }
       ''

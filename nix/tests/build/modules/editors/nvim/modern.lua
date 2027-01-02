@@ -48,4 +48,13 @@ assert(
 )
 vim.snippet.active, vim.snippet.jump = active, jump
 
+local database = vim.fn.tempname() .. ".sqlite3"
+assert(vim.system({ "sqlite3", database, "CREATE TABLE items (id INTEGER);" }):wait().code == 0)
+local url = vim.fn["db#resolve"]("sqlite:" .. database .. "?mode=ro")
+local command = vim.fn["db#adapter#dispatch"](url, "command")
+local read = vim.system(command, { stdin = "SELECT count(*) FROM items;" }):wait()
+assert(read.code == 0 and vim.trim(read.stdout) == "0", "Dadbod must open the selected SQLite file")
+local write = vim.system(command, { stdin = "INSERT INTO items VALUES (1);" }):wait()
+assert(write.code ~= 0 and write.stderr:find("readonly"), "Dadbod must honor SQLite mode=ro")
+
 print("Neovim native configuration checks passed")

@@ -22,6 +22,7 @@
     ./snacks.nix
     ./sniprun.nix
     ./treesitter.nix
+    ./vim-dadbod.nix
     ./web-devicons.nix
     ./which-key.nix
     ./zdiff.nix
