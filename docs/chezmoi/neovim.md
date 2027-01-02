@@ -41,7 +41,7 @@ Nix は継承先のクエリ（ecma、jsx、html_tags など）も閉包に含�
 
 ## LSP
 
-`plugins/lspconfig.nix` が nvim-lspconfig の `lsp/*.lua` を有効にします。各 `lsp/<server>.nix` が `lsp.servers.<name>` と実行依存を管理し、起動・補完・LSP キー登録は Nixvim に任せます。プロジェクトのルート判定には各サーバーの標準設定を使います。`package = null` の場合、各モジュールが実行ファイルをユーザーの PATH に導入します。
+`plugins/lspconfig.nix` が nvim-lspconfig の `lsp/*.lua` を有効にします。各 `lsp/<server>.nix` が `lsp.servers.<name>` と実行依存を管理し、起動・補完・LSP キー登録は Nixvim に任せます。プロジェクトのルート判定には `sqls` を除き各サーバーの標準設定を使います。`package = null` の場合、各モジュールが実行ファイルをユーザーの PATH に導入します。
 
 HTML・CSS・JSON の言語サーバーは、プロジェクト内の `node_modules/.bin` にある同名のファイルを起動しないよう、`cmd` に Nix store 内の実行ファイルを指定します。
 
@@ -64,11 +64,27 @@ HTML・CSS・JSON の言語サーバーは、プロジェクト内の `node_modu
 | PowerShell             | powershell_es          | PowerShell Editor Services で補完と整形                      |
 | Lua                    | lua-language-server    | Lua LS と StyLua を導入                                      |
 | Markdown               | marksman / rumdl       | リンクや見出しの補完、rumdl による診断と整形                 |
-| SQL                    | sqls                   | SQL キーワードの補完と整形                                   |
+| SQL                    | sqls                   | SQL の補完と整形、接続した DB のテーブル名と列名の補完       |
 | Python lint/format     | ruff                   | hover は ty に任せる                                         |
 | Python type/completion | ty                     | ty.toml / pyproject.toml などを root とする                  |
 
-SQL キーワードの補完と整形はデータベースに接続せずに使えます。接続設定がないと `sqls` は `no database connection` と通知します。実際のテーブル名や列名を候補に出すには [sqls の接続設定](https://github.com/sqls-server/sqls#configuration) が必要です。dotfiles に接続先や認証情報は含めません。
+### SQL の接続先をプロジェクトごとに分ける
+
+プロジェクトに [sqls の接続設定](https://github.com/sqls-server/sqls#db-configuration) を `.sqls.yml` として置きます。SQL ファイルのディレクトリから親をたどり、最初の `.git` までにある最も近い設定を使います。設定ごとに `sqls` が起動し、SQLite の相対パスは設定のあるディレクトリが基準になります。
+
+初回や設定変更後は、確認画面で `v` を選び、開いた `.sqls.yml` の内容を確認します。接続を許可する場合はそのバッファで `:trust` を実行し、SQL に戻って `:lsp restart sqls` を実行します。
+
+設定がない場合や信頼していない場合は、ユーザー共通の設定も読み込まずに起動します。`no database connection` と表示されてもキーワード補完と整形は使えます。
+
+### DB の一覧とクエリの実行
+
+`Space db`（`:DBUIToggle`）で vim-dadbod-ui を開閉します。プロジェクトごとに `DB_UI_` で始まる環境変数に接続 URL を設定し、その環境で Neovim を起動します。例えば `DB_UI_NOTES` は一覧に `notes` と表示されます。接続先や認証情報は dotfiles に保存しません。
+
+1. 接続先で `Enter` を押し、`Tables` または `Schemas` を開きます。
+2. `New query` で SQL を書き、`Space S`（大文字）で実行します。ビジュアルモードでは選択範囲を実行します。保存時の自動実行は無効です。
+3. 結果は `dbout` バッファに表示されます。接続と実行の通知には `vim.notify` を使います。
+
+vim-dadbod は `sqlite3`、`psql`、`mysql` を使います。SQLite の URL に `?mode=ro` があれば `sqlite3 -readonly` で開きます。DBUI の一時クエリはプロジェクト外に作られるため、`sqls` が未接続と表示しても、実行先は DBUI で選んだ接続です。
 
 ### TS7 終了時の未解決警告
 
