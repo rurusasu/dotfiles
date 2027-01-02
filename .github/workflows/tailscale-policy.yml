@@ -9,7 +9,7 @@ on:
         type: boolean
         default: false
       migrate-policy-tags:
-        description: Mark the synchronized policy applied and archive the old receipt (no tailnet changes)
+        description: Mark the synchronized policy applied and delete only the verified obsolete receipt (no tailnet changes)
         type: boolean
         default: false
       policy-item-id:

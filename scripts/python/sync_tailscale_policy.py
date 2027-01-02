@@ -80,15 +80,14 @@ def list_notes():
     return op("list", "--categories", "Secure Note")
 
 
-def get_note(item_id, *, archived=False):
-    flags = ("--include-archive",) if archived else ()
-    item = op("get", item_id, *flags)
+def get_note(item_id):
+    item = op("get", item_id)
     require(
         item["id"] == item_id
         and item["category"] == "SECURE_NOTE"
         and item["vault"]["id"] == os.environ["OP_POLICY_VAULT_ID"]
         and not item.get("trashed")
-        and (archived or not item.get("archived")),
+        and not item.get("archived"),
         "The selected note is unavailable.",
     )
     return item
@@ -269,7 +268,7 @@ def backup(data):
 
 
 def migrate_tags():
-    """Retire the old receipt only after verifying the actual applied policy."""
+    """Remove only the superseded receipt after verifying the applied policy."""
     pair = {}
     others = []
     for item in list_notes():
@@ -289,9 +288,17 @@ def migrate_tags():
     receipt = pair[OLD_RECEIPT]
     state = json.loads(body(receipt), object_pairs_hook=unique_keys)
     data = policy_bytes(source)
-    live, etag = tailscale()()
+    acl = tailscale()
+    live, etag = acl()
     require(
-        state["source"] == source["id"]
+        set(state) == {"source", "version", "sha256", "etag"}
+        and source["id"] != receipt["id"]
+        and not receipt.get("files")
+        and not receipt.get("urls")
+        and all(
+            f["id"] == "notesPlain" or not f.get("value") for f in receipt["fields"]
+        )
+        and state["source"] == source["id"]
         and state["version"] == source["version"]
         and state["sha256"] == digest(data)
         and canonical(live) == data
@@ -311,17 +318,25 @@ def migrate_tags():
     ref = (title, source["id"])
     unchanged(receipt)
     mark_applied(source, title)
-    unchanged(receipt)
-    op("delete", receipt["id"], "--archive")
     active = list_notes()
+    verified, current_etag = acl()
     require(
-        all(x["id"] != receipt["id"] for x in active)
-        and body(get_note(receipt["id"], archived=True)) == body(receipt)
-        and select(active) == (ref, ref)
-        and body(read_selected(ref, True)) == body(source),
-        "Check the migrated policy and archived receipt.",
+        select([n for n in active if n["id"] != receipt["id"]]) == (ref, ref)
+        and body(read_selected(ref, True)) == body(source)
+        and canonical(verified) == data
+        and current_etag == etag,
+        "Check the migrated policy before removing the receipt.",
     )
-    print("Verified applied tag, unchanged policy and archived receipt.")
+    unchanged(receipt)
+    op("delete", receipt["id"])
+    remaining = op("list", "--categories", "Secure Note", "--include-archive")
+    require(
+        all(x["id"] != receipt["id"] for x in remaining)
+        and select(list_notes()) == (ref, ref)
+        and body(read_selected(ref, True)) == body(source),
+        "Check the migrated policy and old receipt.",
+    )
+    print("Verified applied tag, unchanged policy and removal of the old receipt.")
 
 
 def sync(initialize=False):
