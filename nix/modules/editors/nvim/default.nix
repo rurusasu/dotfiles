@@ -1,10 +1,19 @@
-{ inputs, ... }:
+{
+  config,
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 {
   imports = [
     inputs.nixvim.homeModules.nixvim
     ./lsp
     ./plugins
   ];
+
+  # Neovim の標準 ZIP ビューアーが使用する。
+  home.packages = lib.mkIf config.programs.nixvim.enable [ pkgs.unzip ];
 
   programs.nixvim =
     {

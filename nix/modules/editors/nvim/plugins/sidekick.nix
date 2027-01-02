@@ -1,10 +1,18 @@
 {
   programs.nixvim =
-    { config, lib, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     {
       config = lib.mkIf config.enable {
         plugins.sidekick = {
           enable = true;
+          package = pkgs.vimPlugins.sidekick-nvim.overrideAttrs (old: {
+            patches = (old.patches or [ ]) ++ [ ./sidekick-health.patch ];
+          });
           settings = {
             # Copilot NES は未構成。Sidekick は AI CLI の操作に使う。
             nes.enabled = false;

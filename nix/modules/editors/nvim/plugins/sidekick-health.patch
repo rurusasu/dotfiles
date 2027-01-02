@@ -1,0 +1,19 @@
+--- a/lua/sidekick/health.lua
++++ b/lua/sidekick/health.lua
+@@ -29,5 +29,7 @@
+     end
+   end
+-  if not found then
++  if not found and Config.nes.enabled == false then
++    vim.health.info("Copilot NES is disabled")
++  elseif not found then
+     error("No Copilot LSP server is enabled with `vim.lsp.enable(...)`")
+   end
+@@ -67,5 +69,6 @@
+   end
+
+-  for _, mux in ipairs({ "tmux", "zellij" }) do
++  local backends = Config.cli.mux.enabled and { "tmux", "zellij" } or {}
++  for _, mux in ipairs(backends) do
+     if vim.fn.executable(mux) == 1 then
+       ok("`" .. mux .. "` is installed")
