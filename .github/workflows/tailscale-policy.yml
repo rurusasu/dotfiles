@@ -1,15 +1,21 @@
 name: Apply Tailscale policy
 on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
     inputs:
+      initialize-latest:
+        description: Import the running policy on first use (never changes the tailnet)
+        type: boolean
+        default: false
       policy-item-id:
         description: ID of the policy item in the dedicated 1Password vault
         type: string
-        required: true
+        required: false
       policy-sha256:
         description: SHA-256 of the sorted compact policy JSON with a trailing newline
         type: string
-        required: true
+        required: false
 permissions: {}
 concurrency:
   group: tailscale-policy
@@ -18,9 +24,36 @@ env:
   POLICY_ITEM_ID: ${{ inputs.policy-item-id }}
   POLICY_SHA256: ${{ inputs.policy-sha256 }}
 jobs:
+  sync-latest:
+    name: Reconcile latest from 1Password
+    if: github.ref == 'refs/heads/main' && !inputs.policy-item-id && !inputs.policy-sha256
+    environment: tailscale-policy
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install 1Password CLI
+        uses: 1Password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50
+        with:
+          version: "2.42.0"
+      - name: Verify and reconcile the designated note
+        env:
+          INITIALIZE_LATEST: ${{ inputs.initialize-latest }}
+          OP_POLICY_VAULT_ID: ${{ vars.OP_POLICY_VAULT_ID }}
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          TS_TAILNET: ${{ vars.TS_TAILNET }}
+          TS_OAUTH_ID: ${{ vars.TS_OAUTH_ID }}
+          TS_OIDC_AUDIENCE: ${{ vars.TS_OIDC_AUDIENCE }}
+        run: python3 -I scripts/python/sync_tailscale_policy.py
   apply:
     name: Validate and apply the policy
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.policy-item-id || inputs.policy-sha256)
     environment: tailscale-policy
     runs-on: ubuntu-26.04
     timeout-minutes: 15
@@ -32,6 +65,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Check explicit manual inputs
+        env:
+          INIT: ${{ inputs.initialize-latest }}
+        run: |
+          [[ "$INIT" != true && "$POLICY_ITEM_ID" =~ ^[a-z0-9]{26}$ && "$POLICY_SHA256" =~ ^[a-f0-9]{64}$ ]]
       - name: Install Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
@@ -73,7 +111,7 @@ jobs:
               exit 1
             fi
             if ! TS_ID_TOKEN="$oidc_token" "$RUNNER_TEMP/gitops-pusher" \
-              --policy-file="$policy_file" --cache-file="$cache_file" "$operation" >/dev/null 2>&1; then
+              --fail-on-manual-edits --policy-file="$policy_file" --cache-file="$cache_file" "$operation" >/dev/null 2>&1; then
               printf 'Tailscale policy %s failed. Service output was suppressed.\n' "$operation" >&2
               exit 1
             fi
