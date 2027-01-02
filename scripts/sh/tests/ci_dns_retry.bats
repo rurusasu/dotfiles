@@ -46,7 +46,23 @@ EOF
   [ "$(tr '\n' ' ' <"$RETRY_SLEEPS")" = '10 20 ' ]
 }
 
-@test "CI DNS retry fails immediately for errors unrelated to DNS" {
+@test "CI backs off after a rate-limited Nix download exhausts its mirrors" {
+  export RETRY_FAILURES=2
+  export RETRY_ERROR=$'curl: (22) The requested URL returned error: 429\nerror: cannot download source.dmg from any mirror'
+  run bash "$REPO_ROOT/scripts/sh/retry-ci-dns.sh" target
+  [ "$status" -eq 0 ]
+  [ "$(tr '\n' ' ' <"$RETRY_SLEEPS")" = '60 120 ' ]
+}
+
+@test "CI does not retry a missing download" {
+  export RETRY_FAILURES=1
+  export RETRY_ERROR=$'curl: (22) The requested URL returned error: 404\nerror: cannot download source.dmg from any mirror'
+  run bash "$REPO_ROOT/scripts/sh/retry-ci-dns.sh" target
+  [ "$status" -eq 23 ]
+  [ ! -e "$RETRY_SLEEPS" ]
+}
+
+@test "CI fails immediately for configuration errors" {
   export RETRY_FAILURES=9 RETRY_ERROR='error: invalid configuration' RETRY_EXIT=42
   run bash "$REPO_ROOT/scripts/sh/retry-ci-dns.sh" target
   [ "$status" -eq 42 ]
