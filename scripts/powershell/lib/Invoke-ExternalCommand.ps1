@@ -56,11 +56,23 @@ function Import-WindowsPackage {
     )
 
     Write-Host "[Winget] Running winget import: $ManifestPath"
-    Invoke-ExternalCommandWithTimeout -Command 'winget' -Arguments @(
+    $importArguments = @(
         'import', '--import-file', $ManifestPath, '--ignore-versions',
         '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity'
-    ) -TimeoutSeconds (Get-PackageInstallTimeoutSecond) | ForEach-Object { Write-Host "[Winget] $_" }
-    $exitCode = $LASTEXITCODE
+    )
+    $timeout = Get-PackageInstallTimeoutSecond
+    for ($attempt = 1; $attempt -le 2; $attempt++) {
+        $importState = @{ SourceOpenFailed = $false }
+        Invoke-ExternalCommandWithTimeout -Command 'winget' -Arguments $importArguments -TimeoutSeconds $timeout | ForEach-Object {
+            if ($_ -like '*Failed when opening source(s)*') { $importState.SourceOpenFailed = $true }
+            Write-Host "[Winget] $_"
+        }
+        $exitCode = $LASTEXITCODE
+        # Retry WinHTTP 12152 only during source opening, never after an installer failure.
+        if ($attempt -ge 2 -or $exitCode -ne -2147012744 -or -not $importState.SourceOpenFailed) { break }
+        Write-Host '[Winget] Invalid source response; retrying once in 5 seconds.'
+        Start-Sleep -Seconds 5
+    }
     if ($exitCode -ne 0) {
         throw "WinGet import failed (exit=$exitCode)."
     }

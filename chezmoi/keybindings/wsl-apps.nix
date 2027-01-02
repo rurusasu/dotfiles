@@ -21,7 +21,6 @@ let
       "-e"
       "btop"
     ];
-    music = [ "spotify" ];
     notes = [ "obsidian" ];
     editor = [
       "ghostty"

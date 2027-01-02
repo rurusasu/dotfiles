@@ -62,7 +62,6 @@ in
                   dia = application config.programs.dia "Dia";
                   obsidian = application config.programs.obsidian "Obsidian";
                   beeperEnabled = config.programs.beeper.enable;
-                  spotify = application config.programs.spotify "Spotify";
                   btop = if config.programs.btop.enable then lib.getExe config.programs.btop.package else null;
                   onepassword =
                     if config.dotfiles.onePassword.enable then
