@@ -1,4 +1,20 @@
 {
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+{
+  home =
+    lib.mkIf (config.programs.nixvim.enable && config.programs.nixvim.plugins.treesitter.enable)
+      {
+        packages = [ pkgs.tree-sitter ];
+        # 起動後に site が作成されると初回の runtimepath に含まれない。
+        activation.nvimTreesitterSite = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          run ${pkgs.coreutils}/bin/mkdir -p ${lib.escapeShellArg "${config.xdg.dataHome}/nvim/site"}
+        '';
+      };
+
   programs.nixvim =
     { config, lib, ... }:
     {
@@ -23,6 +39,7 @@
             javascript
             jsdoc
             json
+            latex
             lua
             markdown
             markdown_inline

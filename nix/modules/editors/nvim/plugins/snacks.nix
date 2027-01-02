@@ -25,7 +25,10 @@ in
       [
         pkgs.lazygit
         pkgs.neovim-remote
+        pkgs.glib.bin # gio trash
         pkgs.imagemagick
+        pkgs.ghostscript_headless
+        pkgs.tectonic
         pkgs.poppler-utils
         mermaid-cli
       ];
@@ -63,6 +66,9 @@ in
         '';
         plugins.snacks = {
           enable = true;
+          package = pkgs.vimPlugins.snacks-nvim.overrideAttrs (old: {
+            patches = (old.patches or [ ]) ++ [ ./snacks-health.patch ];
+          });
           settings = {
             lazygit.enabled = true;
             terminal = {
