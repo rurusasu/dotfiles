@@ -9,7 +9,6 @@
   obsidian,
   onepassword,
   beeperEnabled,
-  spotify,
   btop,
 }:
 let
@@ -27,7 +26,6 @@ in
   browser = launch dia;
   files = launch "Finder";
   notes = launch obsidian;
-  music = launch spotify;
   ai = launch chatgpt;
   passwords = launch onepassword;
   help = "${launch "TextEdit"} ${pkgs.writeText "omarchy-macos-keybindings.txt" (builtins.readFile ../../../docs/chezmoi/omarchy-macos.md)}";
