@@ -62,30 +62,34 @@ in
               ;
           };
         }).values;
-      nix-unit.inputs = builtins.removeAttrs inputs [ "self" ] // {
-        # Hermes activation also evaluates its locked package input closure.
-        "hermes-agent/nixpkgs" = inputs.hermes-agent.inputs.nixpkgs;
-        "hermes-agent/flake-parts" = inputs.hermes-agent.inputs.flake-parts;
-        "hermes-agent/home-manager" = inputs.hermes-agent.inputs.home-manager;
-        "hermes-agent/pyproject-nix" = inputs.hermes-agent.inputs.pyproject-nix;
-        "hermes-agent/uv2nix" = inputs.hermes-agent.inputs.uv2nix;
-        "hermes-agent/pyproject-build-systems" = inputs.hermes-agent.inputs.pyproject-build-systems;
-        "herdr/nixpkgs" = inputs.herdr.inputs.nixpkgs;
-        "herdr/rust-overlay" = inputs.herdr.inputs.rust-overlay;
-        # Preserve llm-agents' own dependency graph inside the test sandbox.
-        "llm-agents/nixpkgs" = inputs.llm-agents.inputs.nixpkgs;
-        "llm-agents/bun2nix" = inputs.llm-agents.inputs.bun2nix;
-        "llm-agents/flake-parts" = inputs.llm-agents.inputs.flake-parts;
-        "llm-agents/systems" = inputs.llm-agents.inputs.systems;
-        "mcp-servers/nixpkgs" = inputs.mcp-servers.inputs.nixpkgs;
-        "nixvim/flake-parts" = inputs.nixvim.inputs.flake-parts;
-        "nixvim/systems" = inputs.nixvim.inputs.systems;
-      };
+      nix-unit = {
+        # The flake's 2.35.1 package nests clang-tools in nativeBuildInputs on Darwin.
+        package = pkgs.nix-unit;
+        inputs = builtins.removeAttrs inputs [ "self" ] // {
+          # Hermes activation also evaluates its locked package input closure.
+          "hermes-agent/nixpkgs" = inputs.hermes-agent.inputs.nixpkgs;
+          "hermes-agent/flake-parts" = inputs.hermes-agent.inputs.flake-parts;
+          "hermes-agent/home-manager" = inputs.hermes-agent.inputs.home-manager;
+          "hermes-agent/pyproject-nix" = inputs.hermes-agent.inputs.pyproject-nix;
+          "hermes-agent/uv2nix" = inputs.hermes-agent.inputs.uv2nix;
+          "hermes-agent/pyproject-build-systems" = inputs.hermes-agent.inputs.pyproject-build-systems;
+          "herdr/nixpkgs" = inputs.herdr.inputs.nixpkgs;
+          "herdr/rust-overlay" = inputs.herdr.inputs.rust-overlay;
+          # Preserve llm-agents' own dependency graph inside the test sandbox.
+          "llm-agents/nixpkgs" = inputs.llm-agents.inputs.nixpkgs;
+          "llm-agents/bun2nix" = inputs.llm-agents.inputs.bun2nix;
+          "llm-agents/flake-parts" = inputs.llm-agents.inputs.flake-parts;
+          "llm-agents/systems" = inputs.llm-agents.inputs.systems;
+          "mcp-servers/nixpkgs" = inputs.mcp-servers.inputs.nixpkgs;
+          "nixvim/flake-parts" = inputs.nixvim.inputs.flake-parts;
+          "nixvim/systems" = inputs.nixvim.inputs.systems;
+        };
 
-      nix-unit.tests =
-        (import ./discover.nix {
-          directory = ./unit;
-          args = context;
-        }).values;
+        tests =
+          (import ./discover.nix {
+            directory = ./unit;
+            args = context;
+          }).values;
+      };
     };
 }

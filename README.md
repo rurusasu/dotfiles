@@ -43,6 +43,10 @@ WSL も inputs を更新せず反映します。不足・不整合な lock は�
 task update
 ```
 
+`./install.sh --update-inputs` でも依存だけを更新できます。Task が未導入の場合は同じ更新スクリプトを直接実行します。
+更新時は全対応 OS の `nix-unit` のビルド定義を評価し、失敗した場合は元の lock を残します。
+Git の作業ツリーでは、`flake.lock` に未コミットの変更があると通常のインストールは停止します。
+
 Nix で導入するツールの版は `flake.lock` で一元管理します。`task update` は公式の配布情報から版付き URL とハッシュも解決します。
 CI が成功した source と lock を `./install.sh` / installer で適用します。適用時に依存を再更新しません。
 `nrt` / `nrb` の test / boot も同じ lock を使い、不足・不整合な lock は拒否します。

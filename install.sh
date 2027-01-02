@@ -8,7 +8,13 @@ os="$(uname -s)"
 arch="$(uname -m)"
 
 case "$os:$arch" in
-Darwin:arm64) installer=install-macos.sh ;;
+Darwin:arm64)
+  if ((EUID == 0)); then
+    printf 'Run the macOS installer as your login user, without sudo.\n' >&2
+    exit 1
+  fi
+  installer=install-macos.sh
+  ;;
 Linux:x86_64 | Linux:aarch64 | Linux:arm64)
   if [[ -e /etc/NIXOS ]]; then
     installer=install-nixos.sh
@@ -58,7 +64,23 @@ if ! load_nix; then
   }
 fi
 
+if [[ ${1:-} == --update-inputs ]]; then
+  if [[ $# != 1 || -n ${DOTFILES_FLAKE_REF:-} || $DOTFILES_ALLOW_BUILDS == false ]]; then
+    printf 'Use --update-inputs alone with a local, unfrozen checkout.\n' >&2
+    exit 64
+  fi
+  # Never switch the system in the same invocation that fetches new pins.
+  if command -v task >/dev/null; then
+    exec task --dir "$ROOT" update
+  fi
+  exec bash "$ROOT/scripts/sh/update-flake-inputs.sh" "$ROOT"
+fi
+
 if [[ -z ${DOTFILES_FLAKE_REF:-} ]]; then
+  if [[ -e $ROOT/.git ]] && ! GIT_NO_LAZY_FETCH=1 git -C "$ROOT" diff --quiet HEAD -- flake.lock; then
+    printf 'Cannot verify flake.lock against HEAD. Review and commit updated inputs before installing.\n' >&2
+    exit 1
+  fi
   # shellcheck source=scripts/sh/lib/flake-lock.sh
   . "$ROOT/scripts/sh/lib/flake-lock.sh"
   eval_flake_lock "$ROOT" check --offline

@@ -38,6 +38,12 @@ write_dispatch_repo() {
   cp "$REPO_ROOT/scripts/sh/lib/install-options.sh" "$BATS_TEST_TMPDIR/repo/scripts/sh/lib/"
   cp "$REPO_ROOT/scripts/sh/lib/flake-lock.sh" "$BATS_TEST_TMPDIR/repo/scripts/sh/lib/"
   cp "$REPO_ROOT/flake.lock" "$BATS_TEST_TMPDIR/repo/flake.lock"
+  cp "$REPO_ROOT/taskfiles/nix/taskfile.yml" "$BATS_TEST_TMPDIR/repo/Taskfile.yml"
+  cat >"$BATS_TEST_TMPDIR/repo/scripts/sh/update-flake-inputs.sh" <<'EOF'
+set -eu
+printf 'updated\n' >>"$1/updates"
+echo >>"$1/flake.lock"
+EOF
   sed -e "s|/etc/NIXOS|$BATS_TEST_TMPDIR/NIXOS|g" \
     -e "s|\$HOME/.dotfiles|$TEST_CHECKOUT|g" \
     -e "s|/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh|$TEST_NIX_DAEMON_PROFILE|g" \
@@ -83,7 +89,7 @@ source "$test_installer"
 ' bash "$BATS_TEST_TMPDIR/repo/install.sh" --example
 }
 
-@test "Darwin arm64 dispatches to the macOS installer with arguments intact" {
+@test "Darwin uses the existing lock and dispatches with arguments intact" {
   write_uname_stub
   write_dispatch_repo
   export TEST_UNAME_S=Darwin TEST_UNAME_M=arm64
@@ -91,8 +97,28 @@ source "$test_installer"
   run "$BATS_TEST_TMPDIR/repo/install.sh" --example
 
   [ "$status" -eq 0 ]
+  [ ! -e "$BATS_TEST_TMPDIR/repo/updates" ]
   grep -q '^target=install-macos.sh args=--example$' "$DISPATCH_LOG"
   [[ $TEST_CHECKOUT -ef "$BATS_TEST_TMPDIR/repo" ]]
+}
+
+@test "an explicit update never dispatches the installer or applies uncommitted pins" {
+  write_uname_stub
+  write_dispatch_repo
+  export TEST_UNAME_S=Darwin TEST_UNAME_M=arm64
+  local repo="$BATS_TEST_TMPDIR/repo"
+  git init -q -b main "$repo"
+  git -C "$repo" add flake.lock
+  git -C "$repo" -c user.name=Test -c user.email=test@example.invalid commit -qm initial --no-gpg-sign
+
+  run "$repo/install.sh" --update-inputs
+  [ "$status" -eq 0 ]
+  [ "$(cat "$repo/updates")" = updated ]
+  [ ! -e "$DISPATCH_LOG" ]
+
+  run "$repo/install.sh"
+  [ "$status" -ne 0 ]
+  [ ! -e "$DISPATCH_LOG" ]
 }
 
 @test "a rejected local lock stops installation before the platform installer runs" {
@@ -195,6 +221,7 @@ EOF
     DOTFILES_FLAKE_REF=path:/nix/store/prepared-source#x86_64-linux \
     "$BATS_TEST_TMPDIR/repo/install.sh"
   [ "$status" -eq 0 ]
+  [ ! -e "$BATS_TEST_TMPDIR/repo/updates" ]
   run grep -q 'flake update' "$DISPATCH_LOG"
   [ "$status" -eq 1 ]
   grep -Fq 'run --no-update-lock-file' "$DISPATCH_LOG"

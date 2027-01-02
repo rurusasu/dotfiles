@@ -37,6 +37,9 @@ nix "${nix_options[@]}" flake update --flake "$flake_ref" \
 . "$flake_root/scripts/sh/lib/flake-lock.sh"
 eval_flake_lock "$flake_root" normalized >"$stage/flake.lock"
 if ! cmp -s "$lock_file" "$stage/flake.lock"; then
+  # A lock updated on Linux can still break the Darwin test runner, and vice versa.
+  nix "${nix_options[@]}" eval --no-update-lock-file --reference-lock-file "$stage/flake.lock" \
+    --json "$flake_ref#checks" --apply 'builtins.mapAttrs (_: checks: checks.nix-unit.drvPath)' >/dev/null
   chmod 644 "$stage/flake.lock"
   mv "$stage/flake.lock" "$lock_file"
   printf 'Updated flake inputs with immutable release URLs.\n'

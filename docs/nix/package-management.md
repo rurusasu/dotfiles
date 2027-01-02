@@ -328,7 +328,7 @@ Finder・ゴミ箱・起動中のアプリの表示は固定アプリの一覧�
 application identity、署名、CLI version を独自の期待値と比較する provider 検証は廃止しました。
 依存の更新には `task update` を使います。`nix/update-inputs.nix` が公式の配布情報を調べ、`scripts/sh/update-flake-inputs.sh` が検証済みの `flake.lock` を一度だけ置き換えます。Dia、Rex、Pi Roam は版付き配布物、Hermes、Strata、zvec-grep は版付き manifest や metadata を固定します。
 
-`nix flake update` を単独で実行すると、Pi Roam のアーカイブが配布情報の JSON に置き換わったり、nixpkgs が古い版に戻ったりすることがあります。macOS / Linux の `./install.sh` はローカルの lock をオフラインで確認し、こうした変更を検出すると反映前に停止します。`task update` で lock を修復し、`git diff -- flake.lock` で他の依存の更新も確認してから `./install.sh` を再実行します。
+`nix flake update` を単独で実行すると、Pi Roam のアーカイブが配布情報の JSON に置き換わったり、nixpkgs が古い版に戻ったりすることがあります。`task update` または `./install.sh --update-inputs` で lock を修復します。変更がある場合は置き換え前に各 OS の `nix-unit` のビルド定義を評価します。`git diff -- flake.lock` で更新内容を確認し、コミットして CI を通してから `./install.sh` で反映します。Git の作業ツリーでは `flake.lock` が HEAD と異なる場合、反映前に停止します。
 
 非 NixOS Linux も `./install.sh` が通常の入口です。Home Manager の適用に追加の opt-in は不要です。
 
