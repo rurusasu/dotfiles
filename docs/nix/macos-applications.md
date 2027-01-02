@@ -1,7 +1,7 @@
 # macOS アプリの管理
 
 アプリの package・有効化・設定は `nix/modules/` が所有します。Homebrew は使いません。
-`./install.sh` で依存を更新してアプリを反映します。依存だけを更新する場合は `task update` を実行します。
+更新は `task update`、反映は `./install.sh` です。
 
 ## アプリの起動先
 

@@ -54,11 +54,10 @@ consumer は artifact の取得 → import / 本番 installer の反映 → 再�
 runtime 確認を実行します。consumer 内で input を更新したり、欠けた成果物を
 ソースビルドで補ったりしません。PowerShell の Pester suite は E2E 後の runtime 検証を担当します。
 
-ローカルの `./install.sh` は通常、反映前に `task update` を実行します。
-CI のように `DOTFILES_FLAKE_REF` を指定するか、`DOTFILES_ALLOW_BUILDS=false` を設定すると
-更新を省きます。Windows の `task install` と Hermes bootstrap も既存の lock を使います。
+依存更新と適用は分離します。`task update` は `flake.lock` を更新するだけで、
+`install` / `./install.sh` / Hermes bootstrap は lock を変更せず適用します。
 更新した lock は変更元の source と一緒に commit / PR に含め、producer build と E2E が
-成功した SHA を適用します。CI の反映処理と source archive は `--no-update-lock-file` を使い、
+成功した SHA を適用します。適用入口と CI source archive は `--no-update-lock-file` を使い、
 lock が不足・不整合なら新しい依存を選び直さず失敗します。
 macOS の一時 wrapper は元 source の lock を検証後、外側の lock だけを作成します。
 ローカルで source / lock を編集した場合、その変更は再検証が必要です。

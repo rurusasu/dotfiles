@@ -65,13 +65,13 @@ dotfiles/
 | Other Linux | `./install.sh` | none                                     | Home Manager             | rootless Podman                |
 | NixOS       | `./install.sh` | NixOS generation + host hardware profile | Home Manager             | rootless Podman                |
 
-Windows の通常セットアップは `install.cmd` から GUI/Winget と WSL/NixOS-WSL のフェーズを順に実行し、既存アプリを自動アンインストールしません。`-Phase Winget` を指定すると GUI アプリ導入だけを実行します。WSL 基盤が未導入なら UAC 昇格と Windows の再起動が必要になることがあり、再起動後に同じ入口を再実行します。distro の登録と NixOS/Home Manager の適用は元のユーザーで行います。Unix の Full support の共通フローは `preflight → Nix/bootstrap → task update → system switch → Home Manager → runtime acceptance` です。macOS では Podman machine と native Hermes の宣言済み構成を適用します。失敗時はその phase で停止し、同じ入口を再実行します。
+Windows の通常セットアップは `install.cmd` から GUI/Winget と WSL/NixOS-WSL のフェーズを順に実行し、既存アプリを自動アンインストールしません。`-Phase Winget` を指定すると GUI アプリ導入だけを実行します。WSL 基盤が未導入なら UAC 昇格と Windows の再起動が必要になることがあり、再起動後に同じ入口を再実行します。distro の登録と NixOS/Home Manager の適用は元のユーザーで行います。Unix の Full support の共通フローは `preflight → Nix/bootstrap → system switch → Home Manager → runtime acceptance` です。macOS では Podman machine と native Hermes の宣言済み構成を適用します。失敗時はその phase で停止し、同じ入口を再実行します。
 
-非 NixOS Linux は `Nix/bootstrap → task update → Home Manager` の順に実行します。
+非 NixOS Linux は `Nix/bootstrap → Home Manager` のみを実行します。
 
-通常の `./install.sh` は Nix を利用できる状態にしてから、毎回 `task update` を実行します。
-Task がない環境では同じ更新スクリプトを直接実行します。`flake.lock` の更新と検査が成功した場合だけ
-OS の rebuild または Home Manager の switch に進みます。[CI の固定入力](ci/README.md)は更新しません。
+`./install.sh` は必要に応じて Nix を導入し、`flake.lock` の依存を更新せず
+OS の rebuild または Home Manager の switch を実行します。進捗とエラーは
+各コマンドの出力をそのまま表示し、依存の解決や反映に失敗した場合は終了します。
 flake inputs だけを更新する場合は `task update` を使います。共通の updater が Dia の最新版を取得前に版付き URL へ解決し、Strata の feed も版付き URL で lock に保存します。通常更新は latest を追い、検証済みの lock は次回 release 後も再現できます。
 
 ## 役割分担
@@ -168,7 +168,7 @@ Docker 公式 gateway は `docker-mcp` input の固定した Git source と同�
 Home Manager が単体の `docker-mcp` コマンドを導入します。
 `programs.mcp.servers.MCP_DOCKER.args` で Context7、Firecrawl、GitHub 公式、Playwright を指定します。
 可変プロファイルへの同期処理は使いません。
-`./install.sh` が Git source の lock を更新し、gateway と接続設定を反映します。
+`task update` が Git source の lock を更新し、CI 検証後に `./install.sh` で gateway と接続設定を反映します。
 wrapper は `DOCKER_MCP_IN_CONTAINER=1` で Desktop 固有の検査を省き、Podman API を使います。
 `DOCKER_CONFIG` は Home Manager が `${HOME}/.docker` と明示設定し、MCP クライアントにも渡します。
 gateway と手動タスクは未設定・空の `DOCKER_CONFIG` をエラーにします。

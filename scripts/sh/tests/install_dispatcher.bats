@@ -42,6 +42,7 @@ write_dispatch_repo() {
   cat >"$BATS_TEST_TMPDIR/repo/scripts/sh/update-flake-inputs.sh" <<'EOF'
 set -eu
 printf 'updated\n' >>"$1/updates"
+echo >>"$1/flake.lock"
 EOF
   sed -e "s|/etc/NIXOS|$BATS_TEST_TMPDIR/NIXOS|g" \
     -e "s|\$HOME/.dotfiles|$TEST_CHECKOUT|g" \
@@ -88,7 +89,7 @@ source "$test_installer"
 ' bash "$BATS_TEST_TMPDIR/repo/install.sh" --example
 }
 
-@test "Darwin updates the checkout once and dispatches with arguments intact" {
+@test "Darwin uses the existing lock and dispatches with arguments intact" {
   write_uname_stub
   write_dispatch_repo
   export TEST_UNAME_S=Darwin TEST_UNAME_M=arm64
@@ -96,19 +97,26 @@ source "$test_installer"
   run "$BATS_TEST_TMPDIR/repo/install.sh" --example
 
   [ "$status" -eq 0 ]
-  [ "$(cat "$BATS_TEST_TMPDIR/repo/updates")" = updated ]
+  [ ! -e "$BATS_TEST_TMPDIR/repo/updates" ]
   grep -q '^target=install-macos.sh args=--example$' "$DISPATCH_LOG"
   [[ $TEST_CHECKOUT -ef "$BATS_TEST_TMPDIR/repo" ]]
 }
 
-@test "an update failure stops installation before checking or applying the old lock" {
+@test "an explicit update never dispatches the installer or applies uncommitted pins" {
   write_uname_stub
   write_dispatch_repo
   export TEST_UNAME_S=Darwin TEST_UNAME_M=arm64
-  printf 'exit 42\n' >"$BATS_TEST_TMPDIR/repo/scripts/sh/update-flake-inputs.sh"
+  local repo="$BATS_TEST_TMPDIR/repo"
+  git init -q -b main "$repo"
+  git -C "$repo" add flake.lock
+  git -C "$repo" -c user.name=Test -c user.email=test@example.invalid commit -qm initial --no-gpg-sign
 
-  run "$BATS_TEST_TMPDIR/repo/install.sh"
+  run "$repo/install.sh" --update-inputs
+  [ "$status" -eq 0 ]
+  [ "$(cat "$repo/updates")" = updated ]
+  [ ! -e "$DISPATCH_LOG" ]
 
+  run "$repo/install.sh"
   [ "$status" -ne 0 ]
   [ ! -e "$DISPATCH_LOG" ]
 }
@@ -163,7 +171,6 @@ EOF
 
   [ "$status" -eq 0 ]
   [ -f "$TEST_NIX_DAEMON_PROFILE" ]
-  [ "$(cat "$BATS_TEST_TMPDIR/repo/updates")" = updated ]
   grep -q 'home-manager -- switch' "$DISPATCH_LOG"
 }
 

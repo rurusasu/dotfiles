@@ -9,7 +9,7 @@ Linux / Darwin で使うツールの版は `flake.lock` で一元管理します
 Nix は `accept-flake-config = false` とし、flake の `nixConfig` は確認なしで拒否します。Numtide / Hermes のキャッシュと署名鍵は `nix/modules/nix/settings.nix` に明示し、OS 統合環境では hosts がシステムの nix.conf、standalone では home がユーザーの nix.conf を管理します。通常の `nix flake update` で承認待ちを発生させません。
 Darwin の標準依存まで利用するため、Linux 向けの `nixos-unstable` だけを基準にしません（[公式のチャネル選択](https://nix.dev/concepts/faq.html#rolling)）。
 キャッシュがない revision では .NET SDK や Swift / LLDB の bootstrap に数時間かかる場合があります。
-CI はコミットした lock を両 OS の producer build と E2E で検証します。
+更新した lock は両 OS の producer build と E2E で検証してから反映します。
 
 設定・package override・生成・連携を持つアプリは、導入と専用の実行依存も同じ module にまとめます。各 module 内で原則 `programs.<name>.enable = true` とし、module のないアプリは導入しません。Home Manager 標準の package 既定値を優先します。
 
@@ -61,7 +61,7 @@ Neovim はユーザー指定の Nixvim Home Manager module で設定します。
 
 ChatGPT は `pkgs.chatgpt` を使います。同梱 Codex CLI を使う設定も、この nixpkgs package 内のバイナリーを参照します。`hermes-xapi` はリポジトリ内の連携スクリプトです。
 
-pstack は nixpkgs にない Agent Plugins 形式の skills 集のため、公式 `cursor/plugins` を `pstack` input として取得します。`flake.lock` が revision を固定し、Home Manager の `programs.codex.marketplaces` がローカル Marketplace を登録します。activation で標準の `codex plugin add pstack@home-manager` を実行し、固定したローカルソースを Codex の cache にインストールします。更新と反映には `./install.sh` を使います。Codex では `$pstack:poteto-mode` を指定して使います。Cursor 固有のツール・モデル指定や Automations は共通仕様の対象外です。
+pstack は nixpkgs にない Agent Plugins 形式の skills 集のため、公式 `cursor/plugins` を `pstack` input として取得します。`flake.lock` が revision を固定し、Home Manager の `programs.codex.marketplaces` がローカル Marketplace を登録します。activation で標準の `codex plugin add pstack@home-manager` を実行し、固定したローカルソースを Codex の cache にインストールします。更新は `task update`、反映は `./install.sh` です。Codex では `$pstack:poteto-mode` を指定して使います。Cursor 固有のツール・モデル指定や Automations は共通仕様の対象外です。
 
 yomiyasu は nixpkgs にない日本語推敲用の Codex スキルです。公式リポジトリを `yomiyasu` input として指定し、`flake.lock` でリビジョンを固定します。指示書と検査スクリプトの配布には Home Manager の `programs.codex.skills` を使います。Codex での呼び出し名は `$yomiyasu` です。検査スクリプトの実行には Python が必要です。[yomiyasu](https://github.com/nanaism/yomiyasu)
 
@@ -116,7 +116,7 @@ tag=$(gh release view --repo "$repo" --json tagName --jq .tagName) &&
 Home Manager は指定 tag のコミット済みソースから Linux アプリをビルドし、`lifelog` コマンドとアプリメニューを導入します。checkout の作業中の変更や未リリースの `main` は含まれません。新しい Release を使うときは同じ手順を再実行します。GitHub の自動確認や定期更新は行いません。tag の記録がない環境や pure 評価では導入されず、公開 CI に非公開ソースは渡りません。`./install.sh` は `--impure` でローカルの tag を読みます。Nix store に展開されたソースはローカルの他ユーザーから読めるため、機密情報をソースに含めないでください。OCR は別途セットアップが必要です。
 
 Docker MCP は `docker-mcp` input の公式リポジトリの既定ブランチから取得します。
-Git revision と内容は `flake.lock` で固定します。
+Git revision と内容は `flake.lock` で固定し、`task update` で更新し、CI 検証後に `./install.sh` で反映します。
 依存は source に同梱された `vendor/` を使い、ビルド中の追加ダウンロードは行いません。
 ビルドには、固定したソースの `go.mod` から Go のメジャー・マイナーバージョンを読み、同じ系列のビルダーを nixpkgs から選びます。
 Home Manager が単体の `docker-mcp` バイナリと利用サーバーの起動引数を反映します。Podman API を使い、Docker CLI の plugin link や profile sync は不要です。秘密情報は `task mcp:toolkit:secrets` で所有者だけが読み書きできるローカルファイルへ同期します。
@@ -125,7 +125,7 @@ Podman は標準の `services.podman.enable`、Lazydocker は `programs.lazydock
 
 NixOS / WSL の公開互換コマンドと API unit は標準の `virtualisation.podman.enable` / `dockerCompat` に任せ、Home Manager で重複定義しません。Home Manager の手書き API unit は standalone Linux に限定します。macOS / standalone の公開互換コマンドと、Lazydocker / MCP Gateway のパッケージ内の実行依存には共通の互換リンクを使います。
 
-Strata は Linux x86_64 / WSLg と Apple Silicon macOS に `strata`（CLI）と `strata-desktop`（GUI）を導入します。[公式 release](https://github.com/Niko1221/Strata/releases) の SHA-256 manifest (`releases/latest/download/SHA256SUMS.txt`) を input として使い、Desktop と Control は同じ release の asset から取得します。更新 feed は一部 OS の修正だけを含む場合があるため使わず、Control は OS ごとに公開済みの最新版を選びます。`task update` で最新の安定版へ更新し、変更した lock を CI で検証します。共通の `update-flake-inputs.sh` が更新時に製品版を解決し、同じ hash の版付き manifest URL を確認して lock に保存します。input の original URL は latest のままなので、特定の版に固定し続ける設定ではありません。lock は manifest の版付き URL・内容と asset の SHA-256 を固定します。`nix flake update` の単独実行では mutable URL が lock に残るため、更新には `task update` または `bash scripts/sh/update-flake-inputs.sh .` を使います。Desktop の製品版と Control の内部 build 番号は異なります。CLI は配布物に同梱された Python を使い、ユーザーディレクトリの別版 Control への自動引き継ぎは無効にします。Linux GUI も固定された Control を使います。macOS の `.app` は公式署名を保持するため変更せず、GUI は upstream の規則に従い、同梱版とユーザーが更新した Control の新しい方を使います。`STRATA_CONTROL_DIR` の指定だけでは新しいユーザー版への切り替えを禁止できません。モデルと推論エンジンは初回設定時に選び、ユーザーのデータディレクトリに取得します。
+Strata は Linux x86_64 / WSLg と Apple Silicon macOS に `strata`（CLI）と `strata-desktop`（GUI）を導入します。[公式 release](https://github.com/Niko1221/Strata/releases) の SHA-256 manifest (`releases/latest/download/SHA256SUMS.txt`) を input として使い、Desktop と Control は同じ release の asset から取得します。更新 feed は一部 OS の修正だけを含む場合があるため使わず、Control は OS ごとに公開済みの最新版を選びます。`task update` で最新の安定版へ更新し、変更した lock を CI で検証します。共通の `update-flake-inputs.sh` が更新時に製品版を解決し、同じ hash の版付き manifest URL を確認して lock に保存します。input の original URL は latest のままなので、特定の版に固定し続ける設定ではありません。lock は manifest の版付き URL・内容と asset の SHA-256 を固定します。`nix flake update` の単独実行では mutable URL が lock に残るため、更新には `task update` または `bash scripts/sh/update-flake-inputs.sh .` を使います。`./install.sh` は lock 済みの版を更新せず導入します。Desktop の製品版と Control の内部 build 番号は異なります。CLI は配布物に同梱された Python を使い、ユーザーディレクトリの別版 Control への自動引き継ぎは無効にします。Linux GUI も固定された Control を使います。macOS の `.app` は公式署名を保持するため変更せず、GUI は upstream の規則に従い、同梱版とユーザーが更新した Control の新しい方を使います。`STRATA_CONTROL_DIR` の指定だけでは新しいユーザー版への切り替えを禁止できません。モデルと推論エンジンは初回設定時に選び、ユーザーのデータディレクトリに取得します。
 
 WSL の NVIDIA GPU は Windows 側のドライバーを使います。CLI・GUI の FHS 環境には `/usr/lib/wsl` を読み取り専用で公開し、同梱の `nvidia-smi` と CUDA driver library を参照します。Linux 用 NVIDIA ドライバーを WSL 内へ別途導入する必要はありません。
 RTX 4060（VRAM 8GB）と約 48GB の RAM では、[Qwen3.6-35B-A3B](https://github.com/Niko1221/Strata/blob/main/docs/QWEN36.md) の `UD-Q4_K_XL`（約 22.9GB）を context 8K・並列数 1・画像なし・MTP draft なしで生成確認しています。VRAM に収まらない expert は CPU と RAM を使うため、モデル全体が GPU に載る構成ではありません。既定の Q8 decode 用追加コピーでは VRAM が不足したため、`STRATA_Q8_PACKED=0` で追加コピーを無効にします。MTP draft を無効にしても、このモデルの MTP block 自体はメモリに残ります。次のコマンドは CUDA engine とモデルを取得し、localhost:8080 で起動します。
@@ -326,9 +326,9 @@ Finder・ゴミ箱・起動中のアプリの表示は固定アプリの一覧�
 
 通常インストールは Nix のビルド・activation、ユーザー設定の反映、環境の動作確認を行います。
 application identity、署名、CLI version を独自の期待値と比較する provider 検証は廃止しました。
-macOS / Linux / WSL で `./install.sh` を直接実行すると、毎回 `task update` を実行します。Task が未導入の場合は同じ更新スクリプトを直接呼び出します。`nix/update-inputs.nix` が公式の配布情報を調べ、`scripts/sh/update-flake-inputs.sh` が検証済みの `flake.lock` を一度だけ置き換えます。Dia、Rex、Pi Roam は版付き配布物、Hermes、Strata、zvec-grep は版付き manifest や metadata を固定します。
+依存の更新には `task update` を使います。`nix/update-inputs.nix` が公式の配布情報を調べ、`scripts/sh/update-flake-inputs.sh` が検証済みの `flake.lock` を一度だけ置き換えます。Dia、Rex、Pi Roam は版付き配布物、Hermes、Strata、zvec-grep は版付き manifest や metadata を固定します。
 
-`nix flake update` を単独で実行すると、Pi Roam のアーカイブが配布情報の JSON に置き換わったり、nixpkgs が古い版に戻ったりすることがあります。`./install.sh` は更新後の lock をオフラインで検査し、更新や検査に失敗すると反映前に停止します。反映せずに差分だけを確認するには、`task update` の後に `git diff -- flake.lock` を実行します。
+`nix flake update` を単独で実行すると、Pi Roam のアーカイブが配布情報の JSON に置き換わったり、nixpkgs が古い版に戻ったりすることがあります。`task update` または `./install.sh --update-inputs` で lock を修復します。変更がある場合は置き換え前に各 OS の `nix-unit` のビルド定義を評価します。`git diff -- flake.lock` で更新内容を確認し、コミットして CI を通してから `./install.sh` で反映します。Git の作業ツリーでは `flake.lock` が HEAD と異なる場合、反映前に停止します。
 
 非 NixOS Linux も `./install.sh` が通常の入口です。Home Manager の適用に追加の opt-in は不要です。
 

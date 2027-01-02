@@ -139,13 +139,14 @@ NixOS の stateVersion は共通 entrypoint が設定し、追加引数の指定
 `nix` は既に flake.nix・flake.lock・scripts/ を持つ完全な WSL checkout が必要で、
 `SyncBack = 'repo'` と併用できません。
 `ForcePostInstall` は通常設定せず、競合する checkout を退避する必要がある場合だけ明示します。
-Windows からのセットアップと WSL CI は `--no-update-lock-file` で既存の `flake.lock` を使います。
-lock が不足している場合や整合しない場合は反映前に停止します。
+通常の setup と `./install.sh` は `--no-update-lock-file` で lock の変更を禁止します。
+不足・不整合な lock は反映前に失敗します。依存の更新は WSL 内で `task update` を実行し、
+更新した lock を commit / PR に含めて CI を通してから適用します。
+WSL CI と通常の setup は同じ固定入力の方針で一度だけ反映します。
 
 ## 通常の反映
 
-セットアップ済みの WSL では次を実行します。WSL 内で直接実行すると、毎回 `task update` で
-依存を更新してから NixOS と Home Manager の構成を反映します。
+setup 済みの WSL では次を実行します。
 
 ```bash
 ~/.dotfiles/install.sh

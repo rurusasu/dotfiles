@@ -28,9 +28,9 @@ Home Manager を適用します。Windows の installer は GUI アプリの導�
 Unix の Full support 構成では最後に runtime acceptance も実行します。途中で失敗した場合も
 同じコマンドを再実行できます。
 
-macOS / Linux / WSL では `./install.sh` を実行します。必要に応じて Nix を導入した後、
-毎回 `task update` で `flake.lock` を更新し、オフラインで検査してから構成を反映します。
-Task が未導入なら同じ更新スクリプトを直接実行します。更新や検査に失敗すると反映前に停止します。
+macOS / Linux の `./install.sh` は、Nix が未導入なら初回だけ導入し、
+その後は `flake.lock` に固定された依存で OS の Nix 構成を `switch` します。
+WSL も inputs を更新せず反映します。不足・不整合な lock は反映前に失敗します。
 リポジトリの pull / merge は別途行います。
 
 - macOS: lock 済みの nix-darwin / Home Manager と公式 PKGを反映します。
@@ -39,13 +39,17 @@ Task が未導入なら同じ更新スクリプトを直接実行します。更
   WSL の反映後に Windows chezmoi を適用します。WSL 基盤の有効化だけ管理者権限で行います。
 
 ```bash
-# 構成を反映せず、依存だけを更新する
+# flake inputs を更新し、変更した lock を commit / PR で CI 検証する
 task update
 ```
 
+`./install.sh --update-inputs` でも依存だけを更新できます。Task が未導入の場合は同じ更新スクリプトを直接実行します。
+更新時は全対応 OS の `nix-unit` のビルド定義を評価し、失敗した場合は元の lock を残します。
+Git の作業ツリーでは、`flake.lock` に未コミットの変更があると通常のインストールは停止します。
+
 Nix で導入するツールの版は `flake.lock` で一元管理します。`task update` は公式の配布情報から版付き URL とハッシュも解決します。
-CI はコミットした `flake.lock` を更新せずに検証します。
-`nrt` / `nrb` の test / boot は既存の lock を使い、不足・不整合な lock は拒否します。
+CI が成功した source と lock を `./install.sh` / installer で適用します。適用時に依存を再更新しません。
+`nrt` / `nrb` の test / boot も同じ lock を使い、不足・不整合な lock は拒否します。
 WinGet とアプリ自身が更新する可変部分やホスト固有設定の保証範囲は [CI の説明](docs/ci/README.md) を参照してください。
 
 Codex CLI の個別インストールは行わず、ChatGPT アプリ付属の CLI を使います。
@@ -228,9 +232,13 @@ nix/defaults.nix
 
 ### 設定の更新
 
-WSL 内で依存を更新し、NixOS 構成を反映します。
+WSL 内で実行:
 
 ```bash
+# lock 済みの NixOS 構成を反映
+./install.sh
+
+# installer も同じ lock を反映
 ~/.dotfiles/install.sh
 ```
 
