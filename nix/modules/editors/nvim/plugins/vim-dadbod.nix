@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -24,6 +25,16 @@ in
       ];
 
   programs.nixvim = { config, lib, ... }: {
+    # Nixvim's module doesn't set globalPrefix, so it exposes no settings.
+    disabledModules = [ "${inputs.nixvim}/plugins/by-name/vim-dadbod-ui" ];
+    imports = [
+      (lib.nixvim.plugins.mkVimPlugin {
+        name = "vim-dadbod-ui";
+        globalPrefix = "db_ui_";
+        maintainers = [ ];
+      })
+    ];
+
     config = lib.mkIf config.enable {
       plugins.vim-dadbod = {
         enable = true;
@@ -34,14 +45,14 @@ in
         package = pkgs.vimPlugins.vim-dadbod-ui.overrideAttrs {
           dependencies = [ dadbod ];
         };
-      };
-      globals = {
-        db_ui_execute_on_save = 0;
-        db_ui_use_nvim_notify = 1;
-        # DBUI removes string overrides twice at startup. Use its per-node form.
-        db_ui_icons = {
-          expanded.db = "▾";
-          collapsed.db = "▸";
+        settings = {
+          execute_on_save = 0;
+          use_nvim_notify = 1;
+          # DBUI removes string overrides twice at startup. Use its per-node form.
+          icons = {
+            expanded.db = "▾";
+            collapsed.db = "▸";
+          };
         };
       };
       autoCmd = [
