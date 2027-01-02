@@ -29,7 +29,6 @@ let
     (bind "browser-private" "b" (shifted ++ [ "alt" ]))
     (bind "files" "f" shifted)
     (bind "activity" "t" shifted)
-    (bind "music" "m" shifted)
     (bind "notes" "o" shifted)
     (bind "editor" "n" shifted)
     (bind "calendar" "c" shifted)

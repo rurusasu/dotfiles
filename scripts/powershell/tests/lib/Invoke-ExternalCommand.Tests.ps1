@@ -75,8 +75,32 @@ Describe 'Import-WindowsPackage' {
         $script:logs[-1] | Should -Be '[Winget] WINGET_IMPORT_COMPLETED'
     }
 
+    It 'retries an invalid source response once and refreshes PATH only on success' -ForEach @(
+        @{ FinalCode = 0 }, @{ FinalCode = -2147012744 }
+    ) {
+        $script:codes = [Collections.Generic.Queue[int]]::new()
+        $script:codes.Enqueue(-2147012744)
+        $script:codes.Enqueue($FinalCode)
+        Mock Start-Sleep {}
+        Mock Invoke-ExternalCommandWithTimeout {
+            $global:LASTEXITCODE = $script:codes.Dequeue()
+            if ($global:LASTEXITCODE -ne 0) { 'Failed when opening source(s); try again.' }
+        }
+
+        if ($FinalCode -eq 0) {
+            Import-WindowsPackage -ManifestPath $script:manifestPath
+            Should -Invoke Update-ProcessEnvironmentPath -Times 1 -Exactly
+        }
+        else {
+            { Import-WindowsPackage -ManifestPath $script:manifestPath } | Should -Throw '*WinGet import failed (exit=-2147012744)*'
+            Should -Invoke Update-ProcessEnvironmentPath -Times 0
+        }
+        Should -Invoke Start-Sleep -Times 1 -Exactly
+        Should -Invoke Invoke-ExternalCommandWithTimeout -Times 2 -Exactly
+    }
+
     It 'should stop immediately on native exit <ExitCode> without refreshing PATH or claiming completion' -ForEach @(
-        @{ ExitCode = 1 }, @{ ExitCode = 124 }, @{ ExitCode = 127 }
+        @{ ExitCode = 1 }, @{ ExitCode = 124 }, @{ ExitCode = 127 }, @{ ExitCode = -2147012744 }
     ) {
         $script:nativeExitCode = $ExitCode
 
